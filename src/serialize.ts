@@ -17,7 +17,7 @@ import type {
   WorldOptions,
   WorldSnapshot,
 } from './internal/types.js'
-import { createWorld, getWorldState } from './internal/world.js'
+import { createWorld, destroyWorld, getWorldState } from './internal/world.js'
 import { VERSION } from './version.js'
 
 const MAGIC = 'AIEC'
@@ -272,8 +272,13 @@ export function fromJSON(snapshot: WorldSnapshot, options?: DeserializeOptions):
   const allow = allowlistOf(options?.components)
   const initialCapacity = clampRestoreCapacity(snapshot.capacity, snapshot.entities.length)
   const world = createWorld({ ...restoredWorldOptions(snapshot), initialCapacity })
-  for (const e of snapshot.entities) {
-    loadComponents(world, createEntity(world), e.components, resolved, allow)
+  try {
+    for (const e of snapshot.entities) {
+      loadComponents(world, createEntity(world), e.components, resolved, allow)
+    }
+  } catch (error) {
+    destroyWorld(world)
+    throw error
   }
   return world
 }

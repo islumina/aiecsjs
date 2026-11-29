@@ -20,6 +20,7 @@ import {
   setComponent,
   Types,
 } from '../src/index.js'
+import { shared } from '../src/internal/registry.js'
 import type { WorldSnapshot } from '../src/internal/types.js'
 import { getWorldState } from '../src/internal/world.js'
 import {
@@ -87,6 +88,15 @@ describe('serialize', () => {
     expect(snap.entities.length).toBe(3)
     const w2 = fromJSON(snap)
     expect(hasComponent(w2, e1, Position)).toBe(true)
+  })
+
+  it('unregisters a partially restored world when entity creation fails', () => {
+    const { w } = setupWorld()
+    const snapshot = { ...toJSON(w), capacity: 2, maxEntities: 2 }
+    const registered = [...shared.worlds.keys()]
+
+    expect(() => fromJSON(snapshot)).toThrow('aiecsjs: reached maxEntities 2')
+    expect([...shared.worlds.keys()]).toEqual(registered)
   })
 
   it('delta serializer: first capture is full', () => {
