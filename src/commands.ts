@@ -14,6 +14,8 @@ import type {
 } from './internal/types.js'
 import { getWorldState } from './internal/world.js'
 
+export type { CommandBuffer } from './internal/types.js'
+
 export function createCommandBuffer(world: World): CommandBuffer {
   const state = getWorldState(world)
   const buf: CommandBufferState = {

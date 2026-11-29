@@ -20,6 +20,13 @@ import type {
 import { createWorld, destroyWorld, getWorldState } from './internal/world.js'
 import { VERSION } from './version.js'
 
+export type {
+  DeltaSerializer,
+  DeserializeOptions,
+  SerializeOptions,
+  WorldSnapshot,
+} from './internal/types.js'
+
 const MAGIC = 'AIEC'
 // Snapshot format 2 (0.6.0): a component table resolved by stable key.
 const FORMAT_VERSION = 2
