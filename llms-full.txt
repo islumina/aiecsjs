@@ -141,6 +141,8 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ### Fixed
 
+- Removing a relation with a stale source or target handle now preserves the edge of the entity that reused its slot.
+
 - Restoring the same checkpoint twice now gives each world its own nested AoS data.
 
 - Queries, reactive buffers and observers now match required components at bits 31, 63 and the high bit of each subsequent mask word.
