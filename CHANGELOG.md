@@ -6,9 +6,13 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ### Breaking
 
+- `EntityRef` now requires a readonly numeric `epoch` field. Only callers constructing ref literals by hand need to update their code.
+
 - `engines.node` is now `>=22.0.0` (was `>=18.0.0`). Node 18 and 20 are end-of-life and were never tested in CI. CI now runs Node 22, 24 and 26; releases publish from Node 26 (Active LTS).
 
 ### Fixed
+
+- Refs created before `resetWorld` stay stale when a replacement entity receives the same packed id.
 
 - Removing a relation with a stale source or target handle now preserves the edge of the entity that reused its slot.
 
@@ -29,6 +33,8 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 ## [0.6.0] - 2026-09-29
 
 ### Breaking
+
+- `EntityRef` now requires a readonly numeric `epoch` field. Only callers constructing ref literals by hand need to update their code.
 
 - `toJSON` / `serializeWorld` / `createDeltaSerializer` / `fromJSON` / `deserializeWorld` / `adoptSnapshot` / `attachWorld`: snapshots are now format 2 with a component table, and every loader resolves each component by its stable key (by creation-order id when keyless) and throws `EcsError` for a component the process has not defined or a kind / SoA-field mismatch, because 0.5.x id-only matching silently put data into the wrong components when definition order differed; 0.5.x snapshots (no `formatVersion`, binary or worker meta format 1) are rejected with `EcsError: aiecsjs: format version 1 not supported`. Migration: give every serialized component a key (`defineComponent(schema, { key })`, `defineTag({ key })`, `defineObjectComponent(factory, { key })`), re-export existing 0.5.x snapshots with 0.6.0 or load them once with `{ onUnknownVersion: 'best-effort' }` and save again, pass `{ onUnknownComponent: 'skip' }` where dropping unknown components is intended, and add `formatVersion: 2` plus a `components` table to hand-built snapshots (see docs/MIGRATION.md).
 - `addRelation`: a dead source or target now throws `EcsError` (mirroring `addComponent`), because edges are stored by slot and an edge to a dead entity was inherited by whatever entity was later recycled into that slot. Migration: check `entityExists` before `addRelation` when an endpoint may be stale.

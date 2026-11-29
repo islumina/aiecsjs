@@ -1467,7 +1467,7 @@
       "stability": "stable",
       "deprecated": false,
       "signature": "function refOf<T = unknown>(world: World, entity: EntityId): EntityRef<T>",
-      "summary": "Create an ABA-safe reference to a live entity. Throws EntityNotAliveError if the entity is dead or invalid.",
+      "summary": "Create a generation-checked reference to a live entity. Throws EntityNotAliveError if the entity is dead or invalid.",
       "params": [
         { "name": "world", "type": "World", "optional": false, "description": "Target world." },
         {
@@ -1479,7 +1479,7 @@
       ],
       "returns": {
         "type": "EntityRef<T>",
-        "description": "Frozen ref object with id and worldId."
+        "description": "Frozen ref object with id, worldId and epoch."
       },
       "throws": [
         { "type": "EntityNotAliveError", "when": "entity is dead, never created, or eid === 0." }
@@ -1587,7 +1587,7 @@
       "module": "aiecsjs",
       "since": "0.3.0",
       "stability": "stable",
-      "definition": "interface EntityRef<T = unknown> { readonly id: EntityId; readonly worldId: number; readonly __phantom?: T }"
+      "definition": "interface EntityRef<T = unknown> { readonly id: EntityId; readonly worldId: number; readonly epoch: number; readonly __phantom?: T }"
     },
     {
       "name": "WorldOptions",

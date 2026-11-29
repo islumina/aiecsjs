@@ -13,6 +13,8 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass. Historical fixed fin
 
 ## Fixed Summary
 
+- `resetWorld` advances the world epoch so refs cannot resolve to replacement entities after a reset.
+
 - Query matching compares required mask words as unsigned integers, including their high bit.
 
 - `fromJSON` disposes of its new world before rethrowing a restore error, so JSON, binary and worker snapshot loads no longer leak a registry entry.

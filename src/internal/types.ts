@@ -353,6 +353,7 @@ export interface WorldState {
   options: ResolvedWorldOptions
 
   // --- entity allocation ---
+  epoch: number // entity population since the last reset
   size: number // alive count
   nextFreshIndex: number // never-used index
   freeList: number[] // recycled indices

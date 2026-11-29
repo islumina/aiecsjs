@@ -123,6 +123,7 @@ export function createWorld(options?: WorldOptions): World {
     capacity: resolved.initialCapacity,
     version: VERSION,
     options: resolved,
+    epoch: 0,
     size: 0,
     nextFreshIndex: 1, // 0 reserved
     freeList: [],
@@ -220,6 +221,7 @@ export function resetWorld(world: World): void {
   // Abort any destroyEntity in flight (a teardown handler called resetWorld):
   // the outer call sees its eid gone from this set and skips its own teardown.
   state.destroying.clear()
+  state.epoch++
   state.generations.fill(0)
   state.entityArchetype.fill(0)
   state.entityMask.fill(0)

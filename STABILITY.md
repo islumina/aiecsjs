@@ -27,7 +27,7 @@ aiecsjs keeps the root ECS surface stable and treats subpaths as explicit public
 
 ## Behavioral Boundaries
 
-- Entity ids are generational numeric ids. Use refs (`refOf`, `deref`, `aliveRef`) when storing ids across time.
+- Entity ids are generational numeric ids. Use refs (`refOf`, `deref`, `aliveRef`) when storing ids across time. `EntityRef.epoch` is a required readonly number. It starts at 0 for a new world and increments on each `resetWorld`, invalidating earlier refs. Within one epoch, a slot's generation wraps after `2^generationBits` recycles (256 by default), so a very old ref can resolve again. If refs span that many recycles, increase `generationBits` via `createWorld({ indexBits, generationBits })`, keeping `indexBits + generationBits <= 32`.
 - Query iteration is synchronous and direct. Use command buffers for structural changes inside systems.
 - Reactive query buffers must be drained by the caller.
 - Serialization accepts trusted snapshots; hostile input is bounded but not a sandbox.
