@@ -43,7 +43,7 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass. Historical fixed fin
 - `forEachEntity`/`forEachEntityIndexed`/`iterQuery`/`runQuery` accept raw component arrays and throw a clear `TypeError` for other non-Query input instead of silently iterating nothing.
 - In-loop `addComponent`/`removeComponent` that moves the visited entity no longer causes double-visits or skipped entities within one `forEachEntity` pass.
 - `observe(..., 'set')` fires only for entities that actually match the query, and for `any`-only components too.
-- `fromJSON`/`toJSON` deep-copy AoS component data instead of sharing live object references.
+- `fromJSON`/`toJSON` deep-copy AoS component data on both capture and restore, keeping nested values independent across the source world, checkpoint and restored worlds.
 - Dual ESM+CJS package copies share one component/query/world registry via a `globalThis` key, instead of colliding ids across copies.
 - Restored worlds (`fromJSON`/`deserializeWorld`) carry `maxEntities`/`indexBits`/`generationBits` from the snapshot instead of falling back to defaults.
 - The fixed-timestep loop ends a stale tick chain on stop/restart instead of stacking concurrent chains or yielding a wrong dt/alpha.
