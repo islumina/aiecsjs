@@ -9,3 +9,4 @@ Archetype ECS with TypedArray SoA components, command buffers, relations, snapsh
 - Changelog: CHANGELOG.md
 - Migration and upgrade notes: docs/MIGRATION.md
 - Full generated context: llms-full.txt
+- Rules for AI agents maintaining this repo (repo only, not in the npm package): https://github.com/islumina/aiecsjs/blob/main/AGENTS.md
