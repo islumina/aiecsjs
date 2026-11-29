@@ -6,6 +6,8 @@ import { ids, shared } from './internal/registry.js'
 import type { EntityId, Relation, RelationStorage, World, WorldState } from './internal/types.js'
 import { getWorldState, getWritableState } from './internal/world.js'
 
+export type { Relation } from './internal/types.js'
+
 export function defineRelation<T = void>(options?: { exclusive?: boolean }): Relation<T> {
   const id = ids.relation++
   return {

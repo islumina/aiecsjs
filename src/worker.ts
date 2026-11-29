@@ -23,6 +23,8 @@ import { destroyWorld, getWorldState, isWorldRegistered } from './internal/world
 import { deserializeWorld, serializeWorld } from './serialize.js'
 import { VERSION } from './version.js'
 
+export type { TransferableSnapshot } from './internal/types.js'
+
 const MAGIC = 0x41494543 // 'AIEC' little-endian as uint32
 
 export function transferableSnapshot(world: World): TransferableSnapshot {

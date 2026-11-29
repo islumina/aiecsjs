@@ -17,6 +17,8 @@ import type {
 } from './internal/types.js'
 import { getOrRegisterComponentBit, getWorldState } from './internal/world.js'
 
+export type { ObserverEvent } from './internal/types.js'
+
 /**
  * Options accepted by every observer registration. `signal` aborts the
  * subscription when fired; the returned unsubscribe is still safe to call.
