@@ -8,6 +8,10 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 - `engines.node` is now `>=22.0.0` (was `>=18.0.0`). Node 18 and 20 are end-of-life and were never tested in CI. CI now runs Node 22, 24 and 26; releases publish from Node 26 (Active LTS).
 
+### Fixed
+
+- Public subpaths now export the types used by their function signatures, so downstream TypeScript packages can emit declarations for inferred values such as the result of `createCommandBuffer`. Import `DeserializeOptions` from `aiecsjs/serialize` for both serialisation and worker APIs.
+
 ### Changes
 
 - Fixed: `defineQuery([B, A])` after `defineQuery([A, B])` (and a raw `[B, A]` array) now passes column views in its own declaration order, because the query cache keyed only the sorted component ids and handed back the first order's columns, so `forEachEntity` silently read and wrote the wrong component when fields shared names. `enterQuery` / `exitQuery` views of a `[B, A]` query likewise hand columns in `(b, a)` order. Both orders keep one query `id` and one per-world registration, and their enter/exit views keep one buffer, as before: an entity drained through one order is not delivered again through the other.

@@ -1694,6 +1694,14 @@
       "definition": "interface CommandBuffer { add<C>(eid: EntityId, c: C, init?: unknown): void; remove<C>(eid: EntityId, c: C): void; destroy(eid: EntityId): void; create(): EntityId }"
     },
     {
+      "name": "ObserverEvent",
+      "kind": "type",
+      "module": "aiecsjs/observers",
+      "since": "unreleased",
+      "stability": "stable",
+      "definition": "type ObserverEvent = 'add' | 'remove' | 'set'"
+    },
+    {
       "name": "SerializeOptions",
       "kind": "interface",
       "module": "aiecsjs/serialize",
@@ -1724,6 +1732,14 @@
       "since": "0.1.0",
       "stability": "experimental",
       "definition": "interface DeltaSerializer { capture(): Uint8Array; apply(world: World, delta: Uint8Array): void; reset(): void }"
+    },
+    {
+      "name": "TransferableSnapshot",
+      "kind": "interface",
+      "module": "aiecsjs/worker",
+      "since": "unreleased",
+      "stability": "experimental",
+      "definition": "interface TransferableSnapshot { buffer: SharedArrayBuffer | ArrayBuffer; meta: WorldMeta }"
     },
     {
       "name": "Archetype",
