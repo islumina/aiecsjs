@@ -132,6 +132,10 @@ MIT
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
+## [Unreleased]
+
+- Fixed: snapshot loaders dispose of the partially restored world if restoring an entity or its components throws.
+
 ## [0.6.0] - 2026-09-29
 
 ### Breaking
