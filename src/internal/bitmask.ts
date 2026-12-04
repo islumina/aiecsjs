@@ -105,7 +105,7 @@ export function matchesEntityMask(
     const wm = withMask[i] ?? 0
     const am = anyMask[i] ?? 0
     const nm = noneMask[i] ?? 0
-    if ((m & wm) !== wm) return false
+    if ((m & wm) >>> 0 !== wm) return false
     if ((m & nm) !== 0) return false
     if (!anyHit && (m & am) !== 0) anyHit = true
   }

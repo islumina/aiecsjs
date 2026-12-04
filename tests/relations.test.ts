@@ -54,6 +54,25 @@ describe('relations', () => {
     expect(targets).toContain(carol)
   })
 
+  it.each(['source', 'target'])(
+    'removeRelation preserves the edge for a recycled %s',
+    (endpoint) => {
+      const w = createWorld()
+      const other = createEntity(w)
+      const stale = createEntity(w)
+      destroyEntity(w, stale)
+      const replacement = createEntity(w)
+      expect(getEntityIndex(replacement)).toBe(getEntityIndex(stale))
+      expect(replacement).not.toBe(stale)
+      const [source, target] =
+        endpoint === 'source' ? ([replacement, other] as const) : ([other, replacement] as const)
+      addRelation(w, source, ChildOf, target)
+      if (endpoint === 'source') removeRelation(w, stale, ChildOf, target)
+      else removeRelation(w, source, ChildOf, stale)
+      expect(getRelationTargets(w, source, ChildOf)).toEqual([target])
+    },
+  )
+
   it('exclusive relation replaces target', () => {
     const w = createWorld()
     const alice = createEntity(w)

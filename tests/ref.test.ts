@@ -114,10 +114,26 @@ describe('deref', () => {
     const e = createEntity(w)
     const ref = refOf(w, e)
     // Forge a ref with a huge index
-    const fakeRef: EntityRef = { id: 9999 as any, worldId: w.id }
+    const fakeRef: EntityRef = { ...ref, id: 9999 as any }
     expect(deref(w, fakeRef)).toBeNull()
     // Legitimate ref still works
     expect(deref(w, ref)).toBe(e)
+  })
+
+  it('rejects a pre-reset ref when the replacement has the same packed id', () => {
+    const w = createWorld()
+    const ref = refOf(w, createEntity(w))
+    resetWorld(w)
+    const replacement = createEntity(w)
+    expect(replacement).toBe(ref.id)
+    expect(deref(w, ref)).toBeNull()
+    expect(aliveRef(w, ref)).toBe(false)
+    const fresh = refOf(w, replacement)
+    expect(ref.epoch).toBe(0)
+    expect(fresh.epoch).toBe(1)
+    expect(deref(w, fresh)).toBe(replacement)
+    resetWorld(w)
+    expect(refOf(w, createEntity(w)).epoch).toBe(2)
   })
 
   it('returns null after resetWorld (generations all 0, ref generations != 0)', () => {
@@ -173,7 +189,20 @@ describe('aliveRef', () => {
   })
 })
 
-describe('generation wrap (8-bit default)', () => {
+describe('generation wrap', () => {
+  it('after 256 recycles a default ref resolves again and a 12-bit ref stays stale', () => {
+    const defaultWorld = createWorld()
+    for (const w of [defaultWorld, createWorld({ indexBits: 20, generationBits: 12 })]) {
+      let current = createEntity(w)
+      const ref = refOf(w, current)
+      for (let i = 0; i < 256; i++) {
+        destroyEntity(w, current)
+        current = createEntity(w)
+      }
+      expect(deref(w, ref)).toBe(w === defaultWorld ? current : null)
+    }
+  })
+
   it('destroy + create same slot 255 times → old ref still derefs to null (generation mismatch)', () => {
     const w = createWorld()
     const first = createEntity(w)
@@ -265,7 +294,7 @@ describe('onRemove handler dispatch timing', () => {
     onRemove(w, Tag, (eid) => {
       // During onRemove dispatch, entity should still be alive by deref
       // (generation bump happens after all handlers complete)
-      const ref: EntityRef = { id: eid, worldId: w.id }
+      const ref: EntityRef = refOf(w, eid)
       derefResult = deref(w, ref)
     })
     const e = createEntity(w)

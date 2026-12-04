@@ -50,6 +50,26 @@ describe('serialize', () => {
     return { w, e1, e2, e3 }
   }
 
+  it('isolates nested AoS data across two restores and their checkpoint', () => {
+    const w = createWorld()
+    const e = createEntity(w)
+    addComponent(w, e, Inventory, { items: ['a'] })
+    const checkpoint = toJSON(w)
+    const left = fromJSON(checkpoint)
+    const right = fromJSON(checkpoint)
+
+    const bag = getComponent(left, e, Inventory)
+    if (!bag || typeof bag !== 'object' || !('items' in bag) || !Array.isArray(bag.items)) {
+      throw new Error('Expected restored inventory items')
+    }
+    bag.items.push('b')
+    expect(bag).toEqual({ items: ['a', 'b'] })
+    expect({
+      right: getComponent(right, e, Inventory),
+      checkpoint: checkpoint.entities[0]?.components[0]?.data,
+    }).toEqual({ right: { items: ['a'] }, checkpoint: { items: ['a'] } })
+  })
+
   it('binary round-trip preserves entities and components', () => {
     const { w, e1, e2, e3 } = setupWorld()
     const bytes = serializeWorld(w)

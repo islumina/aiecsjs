@@ -25,6 +25,7 @@ import {
   Types,
 } from '../src/index.js'
 import { getWorldState } from '../src/internal/world.js'
+import { observe } from '../src/observers.js'
 
 const Position = defineComponent({ x: Types.f32, y: Types.f32 })
 const Velocity = defineComponent({ x: Types.f32, y: Types.f32 })
@@ -32,6 +33,33 @@ const Health = defineComponent({ hp: Types.i32 })
 const Dead = defineTag()
 
 describe('query', () => {
+  for (const term of ['all', 'none', 'any'] as const) {
+    it.each([31, 63])(
+      `matches ${term} at bit %i in queries, enter buffers and add observers`,
+      (bit) => {
+        const w = createWorld()
+        const e = createEntity(w)
+        const anchor = defineTag()
+        addComponent(w, e, anchor)
+        for (let i = 1; i < bit; i++) addComponent(w, e, defineTag())
+        const tag = defineTag()
+        const q = defineQuery(term === 'all' ? [tag] : { all: [anchor], [term]: [tag] })
+        if (term === 'none') addComponent(w, e, tag)
+        const enters = enterQuery(q)
+        const added: EntityId[] = []
+        observe(w, q, 'add', (eid) => added.push(eid))
+        expect(runQuery(w, q)).toEqual([])
+        if (term === 'none') removeComponent(w, e, tag)
+        else addComponent(w, e, tag)
+        expect({ query: runQuery(w, q), enters: runQuery(w, enters), added }).toEqual({
+          query: [e],
+          enters: [e],
+          added: [e],
+        })
+      },
+    )
+  }
+
   it('defineQuery (array) === defineQuery ({ all }) for same components', () => {
     const a = defineQuery([Position, Velocity])
     const b = defineQuery({ all: [Position, Velocity] })

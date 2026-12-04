@@ -13,12 +13,16 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass. Historical fixed fin
 
 ## Fixed Summary
 
+- `resetWorld` advances the world epoch so refs cannot resolve to replacement entities after a reset.
+
+- Query matching compares required mask words as unsigned integers, including their high bit.
+
 - `fromJSON` disposes of its new world before rethrowing a restore error, so JSON, binary and worker snapshot loads no longer leak a registry entry.
 - Binary snapshots and delta signatures write non-finite SoA values as `"Infinity"` / `"-Infinity"` / `"NaN"` instead of JSON `null` (loaded as 0); snapshots without such values keep their exact bytes and format 2.
 - `destroyEntity` records one reactive exit per query that matched before the destroy and never an enter, instead of replaying intermediate masks that made `none`-term queries report a spurious enter.
 - `removeComponent` clears storage and records the reactive exit before query `remove` observers run, so a handler that re-adds the component keeps its data.
 - Query column views follow each `defineQuery` call's declaration order instead of the first order cached for the same component set, for `enterQuery` / `exitQuery` views too; orders share one id, one per-world registration and one reactive buffer.
-- `addRelation` throws `EcsError` for a dead source or target, so a recycled slot no longer inherits an edge added to its dead predecessor.
+- `addRelation` throws `EcsError` for a dead source or target, so a recycled slot no longer inherits an edge added to its dead predecessor. `removeRelation` checks both generations before removing an edge from a recycled slot.
 - Snapshots are format 2 with a component table; components have optional stable keys (re-defining a key with the same kind and field layout, as HMR does, returns the existing component), and every loader (`fromJSON`, `deserializeWorld`, delta `apply()`, `adoptSnapshot`, `attachWorld`) resolves them by key (by id when keyless) and rejects unknown components (unless `onUnknownComponent: 'skip'`) and kind/SoA-field mismatches before creating or writing anything; 0.5.x snapshots load only with `onUnknownVersion: 'best-effort'`.
 - `createWorld` rejects non-integer `initialCapacity` / `maxEntities` / `indexBits` / `generationBits` before its range checks, instead of truncating typed arrays.
 - `resetWorld` rejects read-only (worker-attached) worlds like every other mutator.
@@ -41,7 +45,7 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass. Historical fixed fin
 - `forEachEntity`/`forEachEntityIndexed`/`iterQuery`/`runQuery` accept raw component arrays and throw a clear `TypeError` for other non-Query input instead of silently iterating nothing.
 - In-loop `addComponent`/`removeComponent` that moves the visited entity no longer causes double-visits or skipped entities within one `forEachEntity` pass.
 - `observe(..., 'set')` fires only for entities that actually match the query, and for `any`-only components too.
-- `fromJSON`/`toJSON` deep-copy AoS component data instead of sharing live object references.
+- `fromJSON`/`toJSON` deep-copy AoS component data on both capture and restore, keeping nested values independent across the source world, checkpoint and restored worlds.
 - Dual ESM+CJS package copies share one component/query/world registry via a `globalThis` key, instead of colliding ids across copies.
 - Restored worlds (`fromJSON`/`deserializeWorld`) carry `maxEntities`/`indexBits`/`generationBits` from the snapshot instead of falling back to defaults.
 - The fixed-timestep loop ends a stale tick chain on stop/restart instead of stacking concurrent chains or yielding a wrong dt/alpha.

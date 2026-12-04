@@ -145,7 +145,7 @@ export function removeRelation(
 ): void {
   const state = getWritableState(world)
   const storage = storageOf(state, rel as Relation<unknown>)
-  if (!storage) return
+  if (!storage || !isAliveInternal(state, source) || !isAliveInternal(state, target)) return
   const src = (source as number) & state.options.indexMask
   const tgt = (target as number) & state.options.indexMask
   if (storage.exclusive) {

@@ -92,6 +92,8 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 ## Sharp Edges
 
+- `resetWorld` invalidates existing entity refs, even when a replacement has the same packed id. Within one epoch, a slot's generation wraps after `2^generationBits` recycles (256 by default), so a very old ref can resolve again. If refs span that many recycles, increase `generationBits` via `createWorld({ indexBits, generationBits })`, keeping `indexBits + generationBits <= 32`.
+
 - Structural mutation during a query loop is allowed by the library, but app systems should prefer `withCommandBuffer()` when adding/removing/destroying entities from inside iteration.
 - Reactive query buffers are unbounded until drained. Poll and clear them every frame or event tick.
 - Queries are cached process-wide, and a structural change visits every reactive (enter/exit) source query that references the changed component, whichever world registered it.

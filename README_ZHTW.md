@@ -92,6 +92,8 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 ## 注意事項
 
+- `resetWorld` 會讓既有的 entity ref 失效，即使新 entity 的 id 相同也一樣。在同一個 epoch 內，同一個 slot 每回收 `2^generationBits` 次（預設 256 次），generation 就會回繞，舊 ref 可能再次指向有效的 entity。若持有 ref 期間 slot 可能回收這麼多次，可透過 `createWorld({ indexBits, generationBits })` 調高 `generationBits`，並維持 `indexBits + generationBits <= 32`。
+
 - Query loop 期間可以 structural mutation，但在 system 內 add/remove/destroy entity 時建議用 `withCommandBuffer()`。
 - Reactive query buffers 在 drain 前沒有上限。請每 frame 或每 event tick poll 並清空。
 - Query 在整個行程中共用快取；structural change 會走訪所有參照到該 component 的 reactive（enter/exit）source query，不論它由哪個 world 註冊。

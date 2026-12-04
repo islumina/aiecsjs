@@ -736,7 +736,7 @@ describe('component.ts + query.ts: _FOR_TESTS_ONLY helpers are excluded from cov
 describe('ref.ts: deref guard paths', () => {
   it('deref with a forged ref.id === 0 (sentinel slot) returns null', () => {
     const w = createWorld()
-    const ref = { id: 0 as any, worldId: w.id }
+    const ref = { id: 0 as any, worldId: w.id, epoch: 0 }
     // idx === 0 → sentinel → null
     expect(deref(w, ref as any)).toBeNull()
   })
@@ -744,7 +744,7 @@ describe('ref.ts: deref guard paths', () => {
   it('deref with a forged ref pointing at a valid slot but wrong archetype returns null', () => {
     const w = createWorld()
     const e = createEntity(w)
-    const ref = { id: e, worldId: w.id }
+    const ref = { id: e, worldId: w.id, epoch: 0 }
     // Kill entity without going through the ref
     destroyEntity(w, e)
     // Now the entityRow no longer has the eid

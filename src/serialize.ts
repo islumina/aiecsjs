@@ -224,7 +224,8 @@ function loadComponents(
     if (info && (!allow || allow.has(info.id))) {
       // addComponent resolves a handle by `__id` alone.
       const handle = { __id: info.id } as ComponentLike
-      addComponent(world, eid, handle, c.data as ComponentInit<ComponentLike>)
+      const data = info.kind === 'aos' ? structuredClone(c.data) : c.data
+      addComponent(world, eid, handle, data as ComponentInit<ComponentLike>)
     }
   }
 }
