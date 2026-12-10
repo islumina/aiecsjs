@@ -1134,4 +1134,11 @@ describe('reactive queries with any terms register once an any component exists'
     addComponent(w, e, X)
     expect(runQuery(w, en)).toEqual([e])
   })
+
+  it('defineQuery rejects non-object descriptors and non-array term lists with TypeError', () => {
+    for (const bad of [null, undefined, 123, 'A', true, { all: 123 }, { any: {} }, { none: 'x' }]) {
+      expect(() => defineQuery(bad as never)).toThrow(TypeError)
+      expect(() => defineQuery(bad as never)).toThrow(/^aiecsjs: defineQuery /)
+    }
+  })
 })

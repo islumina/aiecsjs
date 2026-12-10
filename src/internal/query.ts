@@ -37,13 +37,21 @@ function descKey(d: QueryDescriptor): string {
 }
 
 export function defineQuery(arg: ComponentLike[] | QueryDescriptor): Query {
-  const desc: QueryDescriptor = Array.isArray(arg) ? { all: arg } : arg
-
-  // Validate all members are components
-  for (const c of [...(desc.all ?? []), ...(desc.any ?? []), ...(desc.none ?? [])]) {
-    if (!c || typeof c !== 'object' || typeof (c as { __id?: unknown }).__id !== 'number') {
-      throw new TypeError('aiecsjs: defineQuery received a non-component value')
-    }
+  const desc = (Array.isArray(arg) ? { all: arg } : arg) as QueryDescriptor
+  if (
+    !arg ||
+    typeof arg !== 'object' ||
+    [desc.all, desc.any, desc.none].some(
+      (l) =>
+        l !== undefined &&
+        (!Array.isArray(l) ||
+          [...l].some(
+            (c) =>
+              !c || typeof c !== 'object' || typeof (c as { __id?: unknown }).__id !== 'number',
+          )),
+    )
+  ) {
+    throw new TypeError('aiecsjs: defineQuery received a non-component value')
   }
 
   // Matching is order-invariant but column views follow the declaration

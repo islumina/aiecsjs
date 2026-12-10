@@ -13,6 +13,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Historical fixed fin
 
 ## Fixed Summary
 
+- `defineQuery()` rejects non-object descriptors, non-array `all`/`any`/`none` term lists, and sparse array holes with `TypeError`.
 - `defineComponent()` rejects non-object or array `schema` values with `TypeError('aiecsjs: schema must be an object')`.
 - `detachWorld()` delegates directly to `destroyWorld()`, handling nullish world handles idempotently without throwing on `world.id`.
 - `onAdd`, `onRemove`, `onSet` and `observe` attach `signal.addEventListener` before adding the observer entry to `state.observers`, so a malformed `options.signal` throws `TypeError` without leaking an observer.
