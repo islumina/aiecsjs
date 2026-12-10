@@ -22,6 +22,8 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 - Public subpaths now export the types used by their function signatures, so downstream TypeScript packages can emit declarations for inferred values such as the result of `createCommandBuffer`. Import `DeserializeOptions` from `aiecsjs/serialize` for both serialisation and worker APIs.
 
+- Delta `apply()` now checks `readOnly` up front, so applying an empty delta (or a component-less entity) to a read-only world throws `EcsError`, matching `STABILITY.md`.
+
 ### Changes
 
 - Fixed: `defineQuery([B, A])` after `defineQuery([A, B])` (and a raw `[B, A]` array) now passes column views in its own declaration order, because the query cache keyed only the sorted component ids and handed back the first order's columns, so `forEachEntity` silently read and wrote the wrong component when fields shared names. `enterQuery` / `exitQuery` views of a `[B, A]` query likewise hand columns in `(b, a)` order. Both orders keep one query `id` and one per-world registration, and their enter/exit views keep one buffer, as before: an entity drained through one order is not delivered again through the other.

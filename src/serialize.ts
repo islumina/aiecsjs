@@ -17,7 +17,7 @@ import type {
   WorldOptions,
   WorldSnapshot,
 } from './internal/types.js'
-import { createWorld, destroyWorld, getWorldState } from './internal/world.js'
+import { createWorld, destroyWorld, getWorldState, getWritableState } from './internal/world.js'
 import { VERSION } from './version.js'
 
 export type {
@@ -402,7 +402,7 @@ export function createDeltaSerializer(world: World, options?: SerializeOptions):
       // entity REMOVALS are not represented, so a replica is not pruned when the
       // source destroys an entity, and a component removed on the source is not
       // removed on the replica. apply() is additive/updating.
-      const targetState = getWorldState(targetWorld)
+      const targetState = getWritableState(targetWorld)
       for (const e of snapshot.entities) {
         if (!Number.isInteger(e.eid) || e.eid <= 0 || e.eid >= targetState.options.maxEntities)
           continue

@@ -30,6 +30,7 @@ import {
   serializeWorld,
   toJSON,
 } from '../src/serialize.js'
+import { attachWorld, transferableSnapshot } from '../src/worker.js'
 
 describe('serialize', () => {
   const Position = defineComponent({ x: Types.f32, y: Types.f32 })
@@ -132,6 +133,16 @@ describe('serialize', () => {
     const first = tx.capture()
     const second = tx.capture()
     expect(second.byteLength).toBeLessThan(first.byteLength)
+  })
+
+  it('delta serializer: apply() throws EcsError on a read-only world even for an empty delta', () => {
+    const { w } = setupWorld()
+    const tx = createDeltaSerializer(w)
+    tx.capture()
+    const emptyDelta = tx.capture()
+    const view = attachWorld(transferableSnapshot(w).buffer, { readOnly: true })
+    expect(() => tx.apply(view, emptyDelta)).toThrow(EcsError)
+    expect(() => tx.apply(view, emptyDelta)).toThrow('aiecsjs: cannot mutate a read-only world')
   })
 
   it('delta serializer replicates in-place AoS changes', () => {

@@ -13,6 +13,7 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass. Historical fixed fin
 
 ## Fixed Summary
 
+- Delta `apply()` checks `readOnly` via `getWritableState`, so an empty delta on a read-only world throws `EcsError`.
 - `resetWorld` advances the world epoch so refs cannot resolve to replacement entities after a reset.
 
 - Query matching compares required mask words as unsigned integers, including their high bit.
