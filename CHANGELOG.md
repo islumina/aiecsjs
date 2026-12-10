@@ -2,7 +2,7 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
-## [Unreleased]
+## [0.7.1] - 2026-12-10
 
 - Fixed: `onAdd`, `onRemove`, `onSet` and `observe` now attach `signal.addEventListener` before pushing the observer entry to `state.observers`, so a malformed `options.signal` throws `TypeError` without leaking a phantom observer.
 - Fixed: `detachWorld()` now delegates directly to `destroyWorld()`, safely ignoring a `null` or `undefined` handle instead of throwing `TypeError` on `world.id`.
