@@ -110,6 +110,9 @@ export function defineComponent<S extends SoASchema>(
   schema: S,
   options?: { key?: string },
 ): SoAComponent<S> {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
+    throw new TypeError('aiecsjs: schema must be an object')
+  }
   const fields: FieldInfo[] = []
   for (const [name, decl] of Object.entries(schema) as [string, SoAFieldDecl][]) {
     let type: SoAFieldType

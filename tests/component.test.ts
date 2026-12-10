@@ -274,4 +274,11 @@ describe('AoS factory validation', () => {
     expect(hasComponent(w, e, Broken)).toBe(false)
     expect(added).toBe(0)
   })
+
+  it('defineComponent rejects a non-object schema with TypeError', () => {
+    for (const bad of [null, undefined, 123, 'i32', []]) {
+      expect(() => defineComponent(bad as never)).toThrow(TypeError)
+      expect(() => defineComponent(bad as never)).toThrow('aiecsjs: schema must be an object')
+    }
+  })
 })

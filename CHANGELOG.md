@@ -6,6 +6,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 - Fixed: `onAdd`, `onRemove`, `onSet` and `observe` now attach `signal.addEventListener` before pushing the observer entry to `state.observers`, so a malformed `options.signal` throws `TypeError` without leaking a phantom observer.
 - Fixed: `detachWorld()` now delegates directly to `destroyWorld()`, safely ignoring a `null` or `undefined` handle instead of throwing `TypeError` on `world.id`.
+- Fixed: `defineComponent()` now rejects a non-object or array `schema` up front with `TypeError('aiecsjs: schema must be an object')` instead of silently creating an empty SoA component on numbers, booleans or arrays.
 
 ## [0.7.0] - 2026-12-10
 
