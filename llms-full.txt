@@ -135,6 +135,10 @@ MIT
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
+## [Unreleased]
+
+- Fixed: `onAdd`, `onRemove`, `onSet` and `observe` now attach `signal.addEventListener` before pushing the observer entry to `state.observers`, so a malformed `options.signal` throws `TypeError` without leaking a phantom observer.
+
 ## [0.7.0] - 2026-12-10
 
 ### Breaking

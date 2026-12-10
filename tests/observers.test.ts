@@ -625,4 +625,30 @@ describe('observer argument validation', () => {
     expect(() => observe(w, bogus, 'add', () => {})).toThrow(TypeError)
     expect(() => observe(w, bogus, 'add', () => {})).toThrow('aiecsjs: expected a Query')
   })
+
+  it('onAdd / onRemove / onSet / observe do not leak an observer when signal.addEventListener throws TypeError', () => {
+    const Val = defineComponent({ x: Types.i32 })
+    const w = createWorld()
+    const fired: string[] = []
+    const badObj = { aborted: false } as unknown as AbortSignal
+    const badFalse = false as unknown as AbortSignal
+
+    expect(() => onAdd(w, Val, () => fired.push('add'), { signal: badObj })).toThrow(TypeError)
+    expect(() => onRemove(w, Val, () => fired.push('remove'), { signal: badObj })).toThrow(
+      TypeError,
+    )
+    expect(() => onSet(w, Val, () => fired.push('set'), { signal: badObj })).toThrow(TypeError)
+    expect(() => onSet(w, Val, () => fired.push('set-false'), { signal: badFalse })).toThrow(
+      TypeError,
+    )
+    expect(() =>
+      observe(w, defineQuery([Val]), 'add', () => fired.push('observe'), { signal: badObj }),
+    ).toThrow(TypeError)
+
+    const e = createEntity(w)
+    addComponent(w, e, Val, { x: 1 })
+    setComponent(w, e, Val, { x: 2 })
+    removeComponent(w, e, Val)
+    expect(fired).toEqual([])
+  })
 })

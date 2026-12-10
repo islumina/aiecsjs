@@ -27,25 +27,6 @@ export interface ObserverOptions {
   signal?: AbortSignal
 }
 
-function bindAbortSignal(unsubscribe: () => void, signal: AbortSignal | undefined): () => void {
-  if (!signal) return unsubscribe
-  if (signal.aborted) {
-    unsubscribe()
-    return () => {}
-  }
-  const onAbort = (): void => {
-    unsubscribe()
-  }
-  signal.addEventListener('abort', onAbort, { once: true })
-  let detached = false
-  return () => {
-    if (detached) return
-    detached = true
-    signal.removeEventListener('abort', onAbort)
-    unsubscribe()
-  }
-}
-
 export function onAdd(
   world: World,
   component: ComponentLike,
@@ -149,11 +130,16 @@ function addObserver(
   opts: ObserverOptions | undefined,
 ): () => void {
   const entry: ObserverEntry = { event, componentBit, queryId, handler }
-  state.observers.push(entry)
-  return bindAbortSignal(() => {
+  const signal = opts?.signal
+  const unsubscribe = () => {
+    signal?.removeEventListener('abort', unsubscribe)
     const idx = state.observers.indexOf(entry)
     if (idx >= 0) state.observers.splice(idx, 1)
-  }, opts?.signal)
+  }
+  if (signal?.aborted) return unsubscribe
+  if (signal !== undefined) signal.addEventListener('abort', unsubscribe, { once: true })
+  state.observers.push(entry)
+  return unsubscribe
 }
 
 // --- Dispatch impls (wired into component.ts) ---

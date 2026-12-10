@@ -3,10 +3,6 @@
 
 export { VERSION } from './version.js'
 
-import { registerObserverDispatch } from './internal/component.js'
-import { registerObserversAPI, registerRelationsCleanup } from './internal/entity.js'
-import type { EntityId, WorldState } from './internal/types.js'
-
 // Component lookup and mask-change → reactive-query wiring live in
 // internal/query.ts, so they survive a bundler dropping this entry module
 // (`sideEffects: false`) when a consumer imports only re-exported names.

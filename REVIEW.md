@@ -1,6 +1,6 @@
 # aiecsjs Review
 
-Current review state after the 2026-09-29 ai*js 0.6.0 pass. Historical fixed findings were summarised to keep AI context focused on still-relevant work.
+Current review state after the 2026-12-10 ai*js 0.7.0 pass. Historical fixed findings were summarised to keep AI context focused on still-relevant work.
 
 ## Current Known Issues / Backlog
 
@@ -8,11 +8,12 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass. Historical fixed fin
 | --- | --- | --- | --- |
 | P3 | Reactive buffers | Documented | Enter/exit buffers are unbounded until drained; callers must poll/clear them. |
 | P3 | Snapshot entity ids | Documented | `fromJSON` / `deserializeWorld` re-create entities in snapshot order with fresh ids (holes in the slot range close up), so EntityIds stored inside component data are not remapped. Deferred: keeping slot indices on restore would let one hostile `eid` force the full-capacity allocation that the ECS-S-01 clamp prevents; it needs a design (an id remap table or a bounded slot-preserving restore). Delta `apply()` already keeps slots within the target's `maxEntities`. |
-| P3 | Query argument typing | Open | The query functions accept a raw component array at runtime, but their TypeScript signatures take `Query` only, so TypeScript users must call `defineQuery` (the README does). Deferred: widening the signatures is an API addition that belongs with the per-arity query typing design below. |
-| P3 | Lint noise | Open | Biome reports 84 `noExplicitAny` warnings (was 133): 80 are casts in tests, and the 4 in `src` are the public `forEachEntity` / `forEachEntityIndexed` callback types and `ComponentLike`. Deferred: removing those needs per-arity query typing across the public API, a separate design; the 0.6.0 pass only made local, behaviour-free reductions with identical public `.d.ts` signatures. |
+| P3 | Query argument typing | Deferred | The query functions accept a raw component array at runtime, but their TypeScript signatures take `Query` only, so TypeScript users must call `defineQuery` (the README does). Deferred: widening the signatures is an API addition that belongs with the per-arity query typing design below. |
+| P3 | Lint noise | Deferred | Biome reports 84 `noExplicitAny` warnings (was 133): 80 are casts in tests, and the 4 in `src` are the public `forEachEntity` / `forEachEntityIndexed` callback types and `ComponentLike`. Deferred: removing those needs per-arity query typing across the public API, a separate design; the 0.6.0 pass only made local, behaviour-free reductions with identical public `.d.ts` signatures. |
 
 ## Fixed Summary
 
+- `onAdd`, `onRemove`, `onSet` and `observe` attach `signal.addEventListener` before adding the observer entry to `state.observers`, so a malformed `options.signal` throws `TypeError` without leaking an observer.
 - `addComponent` records reactive mask changes before firing `onAdd` / query `'add'` observers (matching `removeComponent`), fixing reactive enter/exit ordering on re-entrant removal inside `onAdd`.
 - `defineComponent` rejects non-positive or non-integer tuple vector lengths with `TypeError`.
 - `aiecsjs/loop` exports `Loop` and `LoopOptions`, completing public subpath signature type exports.
