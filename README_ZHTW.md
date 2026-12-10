@@ -2,7 +2,7 @@
 
 TypeScript-first archetype ECS，提供 TypedArray SoA component、command buffer、relations、serialization，以及 SAB-ready snapshot transport。
 
-> **狀態：0.6.0 - 穩定 1.0 軌道核心。** Root ECS API 穩定；worker transport 仍取決於執行環境。0.6.0 含破壞性變更（snapshot format 2、更嚴格的參數驗證），請見 [CHANGELOG](CHANGELOG.md)。
+> **狀態：0.7.0 - 穩定 1.0 軌道核心。** Root ECS API 穩定；worker transport 仍取決於執行環境。0.7.0 含破壞性變更（Node >=22 下限、`EntityRef.epoch`），請見 [CHANGELOG](CHANGELOG.md)。
 
 ## 安裝
 

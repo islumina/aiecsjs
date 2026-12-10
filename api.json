@@ -1,8 +1,8 @@
 {
   "$schema": "https://islumina.github.io/aiecsjs/api-schema.json",
   "name": "aiecsjs",
-  "version": "0.6.0",
-  "generated": "2026-09-29",
+  "version": "0.7.0",
+  "generated": "2026-12-10",
   "stability": "stable",
   "license": "MIT",
   "repository": "https://github.com/islumina/aiecsjs",
