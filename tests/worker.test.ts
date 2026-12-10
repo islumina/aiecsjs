@@ -93,6 +93,11 @@ describe('worker / SAB', () => {
     expect(() => createEntity(view)).toThrow()
   })
 
+  it('detachWorld ignores a nullish world handle like destroyWorld', () => {
+    expect(() => detachWorld(null as never)).not.toThrow()
+    expect(() => detachWorld(undefined as never)).not.toThrow()
+  })
+
   // ECS-B-02: the rewritten Multi-threading Guide mirrors the working "For AI
   // Agents" §4 pattern. The old guide was doubly broken: it posted a
   // user-allocated SAB via createWorld({ buffer }) (inert — the world never

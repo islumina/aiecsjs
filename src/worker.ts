@@ -19,7 +19,7 @@ import type {
   WorldMeta,
   WorldState,
 } from './internal/types.js'
-import { destroyWorld, getWorldState, isWorldRegistered } from './internal/world.js'
+import { destroyWorld, getWorldState } from './internal/world.js'
 import { deserializeWorld, serializeWorld } from './serialize.js'
 import { VERSION } from './version.js'
 
@@ -86,9 +86,7 @@ export function attachWorld(
 }
 
 export function detachWorld(world: World): void {
-  if (isWorldRegistered(world.id)) {
-    destroyWorld(world)
-  }
+  destroyWorld(world)
 }
 
 function buildMeta(state: WorldState): WorldMeta {

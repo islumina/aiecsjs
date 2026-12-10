@@ -53,10 +53,6 @@ export function unregisterWorld(id: number): void {
   worldRegistry.delete(id)
 }
 
-export function isWorldRegistered(id: number): boolean {
-  return worldRegistry.has(id)
-}
-
 function resolveOptions(opts: WorldOptions | undefined): ResolvedWorldOptions {
   const o = opts ?? {}
   // Integer check first: a fractional / NaN / non-number value would otherwise

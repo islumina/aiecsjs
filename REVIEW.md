@@ -13,6 +13,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Historical fixed fin
 
 ## Fixed Summary
 
+- `detachWorld()` delegates directly to `destroyWorld()`, handling nullish world handles idempotently without throwing on `world.id`.
 - `onAdd`, `onRemove`, `onSet` and `observe` attach `signal.addEventListener` before adding the observer entry to `state.observers`, so a malformed `options.signal` throws `TypeError` without leaking an observer.
 - `addComponent` records reactive mask changes before firing `onAdd` / query `'add'` observers (matching `removeComponent`), fixing reactive enter/exit ordering on re-entrant removal inside `onAdd`.
 - `defineComponent` rejects non-positive or non-integer tuple vector lengths with `TypeError`.
