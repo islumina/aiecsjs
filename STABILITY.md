@@ -7,7 +7,7 @@ aiecsjs keeps the root ECS surface stable and treats subpaths as explicit public
 | Surface | Status | Notes |
 | --- | --- | --- |
 | `aiecsjs` root | Stable | World/entity/component/query/system helpers, `Types`, refs, `VERSION`, `EcsError`. |
-| `aiecsjs/loop` | Stable utility | Loop helper only; scheduler policy remains app-owned. |
+| `aiecsjs/loop` | Stable utility | Loop helper only (`Loop` and `LoopOptions` types); scheduler policy remains app-owned. |
 | `aiecsjs/commands` | Stable utility | `CommandBuffer` for deferred structural mutations. |
 | `aiecsjs/observers` | Stable utility | Add/remove/set observer helpers and the `ObserverEvent` type. |
 | `aiecsjs/serialize` | Stable utility | Binary and JSON snapshots with capacity clamps; format 2; keyed components; mismatch rejected. Types include `SerializeOptions`, `DeserializeOptions` and `WorldSnapshot`; `createDeltaSerializer` and its `DeltaSerializer` type are experimental. |

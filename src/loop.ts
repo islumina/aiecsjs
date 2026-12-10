@@ -1,13 +1,13 @@
 // aiecsjs/loop — fixed-timestep accumulator loop.
 
-interface LoopOptions {
+export interface LoopOptions {
   fixed?: number
   maxSubSteps?: number
   onUpdate: (dt: number) => void
   onRender?: (alpha: number) => void
 }
 
-interface Loop {
+export interface Loop {
   start(): void
   stop(): void
 }

@@ -20,7 +20,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 - Queries, reactive buffers and observers now match required components at bits 31, 63 and the high bit of each subsequent mask word.
 
-- Public subpaths now export the types used by their function signatures, so downstream TypeScript packages can emit declarations for inferred values such as the result of `createCommandBuffer`. Import `DeserializeOptions` from `aiecsjs/serialize` for both serialisation and worker APIs.
+- Public subpaths now export the types used by their function signatures (including `Loop` and `LoopOptions` from `aiecsjs/loop`), so downstream TypeScript packages can emit declarations for inferred values such as the result of `createCommandBuffer` or `createLoop`. Import `DeserializeOptions` from `aiecsjs/serialize` for both serialisation and worker APIs.
 
 - Delta `apply()` now checks `readOnly` up front, so applying an empty delta (or a component-less entity) to a read-only world throws `EcsError`, matching `STABILITY.md`.
 

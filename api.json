@@ -864,7 +864,7 @@
       "since": "0.1.0",
       "stability": "stable",
       "deprecated": false,
-      "signature": "function createLoop(options: LoopOptions): { start(): void; stop(): void }",
+      "signature": "function createLoop(options: LoopOptions): Loop",
       "summary": "Fixed-timestep accumulator loop. Calls onUpdate with constant dt; onRender once per animation frame with an interpolation alpha.",
       "params": [
         {
@@ -874,7 +874,7 @@
           "description": "Loop configuration."
         }
       ],
-      "returns": { "type": "{ start(), stop() }", "description": "Loop control handle." },
+      "returns": { "type": "Loop", "description": "Loop control handle." },
       "throws": [
         {
           "type": "TypeError",
@@ -1683,7 +1683,15 @@
       "module": "aiecsjs/loop",
       "since": "0.1.0",
       "stability": "stable",
-      "definition": "type LoopOptions = { fixed?: number; maxSubSteps?: number; onUpdate: (dt: number) => void; onRender?: (alpha: number) => void }"
+      "definition": "interface LoopOptions { fixed?: number; maxSubSteps?: number; onUpdate: (dt: number) => void; onRender?: (alpha: number) => void }"
+    },
+    {
+      "name": "Loop",
+      "kind": "interface",
+      "module": "aiecsjs/loop",
+      "since": "unreleased",
+      "stability": "stable",
+      "definition": "interface Loop { start(): void; stop(): void }"
     },
     {
       "name": "CommandBuffer",

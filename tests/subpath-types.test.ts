@@ -1,5 +1,6 @@
 import { expectTypeOf, it } from 'vitest'
 import type { CommandBuffer, createCommandBuffer } from '../src/commands.js'
+import type { createLoop, Loop, LoopOptions } from '../src/loop.js'
 import type { ObserverEvent, observe } from '../src/observers.js'
 import type { defineRelation, Relation } from '../src/relations.js'
 import type {
@@ -15,6 +16,8 @@ import type { adoptSnapshot, TransferableSnapshot, transferableSnapshot } from '
 
 it('exposes the types used by public subpath signatures', () => {
   expectTypeOf<ReturnType<typeof createCommandBuffer>>().toEqualTypeOf<CommandBuffer>()
+  expectTypeOf<Parameters<typeof createLoop>[0]>().toEqualTypeOf<LoopOptions>()
+  expectTypeOf<ReturnType<typeof createLoop>>().toEqualTypeOf<Loop>()
   expectTypeOf<Parameters<typeof observe>[2]>().toEqualTypeOf<ObserverEvent>()
   expectTypeOf<ReturnType<typeof defineRelation<number>>>().toEqualTypeOf<Relation<number>>()
   expectTypeOf<ReturnType<typeof createDeltaSerializer>>().toEqualTypeOf<DeltaSerializer>()
