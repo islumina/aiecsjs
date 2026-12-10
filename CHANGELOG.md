@@ -8,6 +8,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 - Fixed: `detachWorld()` now delegates directly to `destroyWorld()`, safely ignoring a `null` or `undefined` handle instead of throwing `TypeError` on `world.id`.
 - Fixed: `defineComponent()` now rejects a non-object or array `schema` up front with `TypeError('aiecsjs: schema must be an object')` instead of silently creating an empty SoA component on numbers, booleans or arrays.
 - Fixed: `defineQuery()` now rejects non-object descriptors, non-array `all`/`any`/`none` term lists, and sparse array holes with `TypeError` instead of silently producing a match-everything query on primitives.
+- Docs: corrected `api.json` (`Loop` / `ObserverEvent` / `TransferableSnapshot` `"since": "0.7.0"`, `runQuery` return metadata, `getComponent` slot-indexed SoA example, `| ArrayBuffer` on `transferableSnapshot` and `attachWorld`, and `ObserverOptions` / `WorldMeta` type entries) and added `0.6.0 -> 0.7.0` upgrade notes to `docs/MIGRATION.md` and `docs/MIGRATION_ZHTW.md`.
 
 ## [0.7.0] - 2026-12-10
 

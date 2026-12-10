@@ -141,6 +141,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 - Fixed: `detachWorld()` now delegates directly to `destroyWorld()`, safely ignoring a `null` or `undefined` handle instead of throwing `TypeError` on `world.id`.
 - Fixed: `defineComponent()` now rejects a non-object or array `schema` up front with `TypeError('aiecsjs: schema must be an object')` instead of silently creating an empty SoA component on numbers, booleans or arrays.
 - Fixed: `defineQuery()` now rejects non-object descriptors, non-array `all`/`any`/`none` term lists, and sparse array holes with `TypeError` instead of silently producing a match-everything query on primitives.
+- Docs: corrected `api.json` (`Loop` / `ObserverEvent` / `TransferableSnapshot` `"since": "0.7.0"`, `runQuery` return metadata, `getComponent` slot-indexed SoA example, `| ArrayBuffer` on `transferableSnapshot` and `attachWorld`, and `ObserverOptions` / `WorldMeta` type entries) and added `0.6.0 -> 0.7.0` upgrade notes to `docs/MIGRATION.md` and `docs/MIGRATION_ZHTW.md`.
 
 ## [0.7.0] - 2026-12-10
 
@@ -272,7 +273,7 @@ aiecsjs keeps the root ECS surface stable and treats subpaths as explicit public
 | `aiecsjs` root | Stable | World/entity/component/query/system helpers, `Types`, refs, `VERSION`, `EcsError`. |
 | `aiecsjs/loop` | Stable utility | Loop helper only (`Loop` and `LoopOptions` types); scheduler policy remains app-owned. |
 | `aiecsjs/commands` | Stable utility | `CommandBuffer` for deferred structural mutations. |
-| `aiecsjs/observers` | Stable utility | Add/remove/set observer helpers and the `ObserverEvent` type. |
+| `aiecsjs/observers` | Stable utility | Add/remove/set observer helpers and the `ObserverEvent` / `ObserverOptions` types. |
 | `aiecsjs/serialize` | Stable utility | Binary and JSON snapshots with capacity clamps; format 2; keyed components; mismatch rejected. Types include `SerializeOptions`, `DeserializeOptions` and `WorldSnapshot`; `createDeltaSerializer` and its `DeltaSerializer` type are experimental. |
 | `aiecsjs/worker` | Experimental adapter | Environment-dependent SAB/transfer helpers and the `TransferableSnapshot` type. |
 | `aiecsjs/relations` | Stable | `Relation<T>` and `ChildOf`; `addRelation` throws `EcsError` for a dead source or target, mirroring `addComponent`; destroy cleanup cost remains documented. |

@@ -255,6 +255,11 @@ tick(world, 1/60)
 
 ## 升級 aiecsjs
 
+### 0.6.0 -> 0.7.0
+
+1. **`EntityRef.epoch` 現為必填欄位。** `resetWorld` 會遞增 world 的 epoch，確保 reset 前取得的 ref 不會解析到重用相同封裝 `EntityId` 與世代 0 的新實體。使用 `refOf`、`deref` 與 `aliveRef` 的程式碼不需修改；只有手動建立 `EntityRef` 物件字面值（例如單元測試）的程式碼需要補上 `readonly epoch: number`（全新 world 起始為 `0`）。
+2. **Node.js 最低版本提升至 `>=22.0.0`（原為 `>=18.0.0`）。** Node 18 與 20 已達生命週期終點（EOL）；CI 現於 Node 22、24 與 26 執行。瀏覽器端使用者不受影響。
+
 ### 0.5.x -> 0.6.0 snapshots
 
 0.6.0 寫出 snapshot format 2。format 2 snapshot 帶有一張它所用到的 component 表，載入端透過這張表把資料對應到 component，不再信任建立順序 id。在 0.5.x，若載入端以不同順序定義 component，資料會在沒有任何錯誤的情況下被寫進錯的 component。

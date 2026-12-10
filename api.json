@@ -395,7 +395,7 @@
         "description": "Component handle used in addComponent/getComponent/etc."
       },
       "throws": [
-        { "type": "TypeError", "when": "a field declaration or field type is invalid." },
+        { "type": "TypeError", "when": "schema is not a plain object, or a field declaration or field type is invalid." },
         { "type": "EcsError", "when": "options.key is empty, not a string, or already defined." }
       ],
       "examples": [
@@ -578,7 +578,7 @@
       "stability": "stable",
       "deprecated": false,
       "signature": "function getComponent<C extends ComponentLike>(world: World, eid: EntityId, component: C): ComponentView<C>",
-      "summary": "Retrieve a component view. For SoA, returns the archetype's column map; index by eid. For AoS, returns the per-entity object.",
+      "summary": "Retrieve a component view. For SoA, returns the world's column map; index columns by getEntityIndex(eid) (or prefer forEachEntityIndexed in query loops), never by the packed eid directly. For AoS, returns the per-entity object.",
       "params": [
         { "name": "world", "type": "World", "optional": false, "description": "Target world." },
         { "name": "eid", "type": "EntityId", "optional": false, "description": "Entity to read." },
@@ -595,11 +595,11 @@
       },
       "examples": [
         {
-          "title": "Read SoA value",
-          "code": "const pos = getComponent(world, e, Position); console.log(pos.x[e], pos.y[e])"
+          "title": "Read SoA value via slot index (use forEachEntityIndexed in query loops)",
+          "code": "const pos = getComponent(world, e, Position); const i = getEntityIndex(e); console.log(pos.x[i], pos.y[i])"
         }
       ],
-      "seeAlso": ["setComponent", "hasComponent"]
+      "seeAlso": ["setComponent", "hasComponent", "getEntityIndex", "forEachEntityIndexed"]
     },
     {
       "name": "setComponent",
@@ -651,7 +651,7 @@
         }
       ],
       "returns": { "type": "Query", "description": "Cached query handle." },
-      "throws": [{ "type": "TypeError", "when": "any descriptor argument is not a Component." }],
+      "throws": [{ "type": "TypeError", "when": "descriptor is not an array or object, a term list is not an array, or any member is not a Component." }],
       "examples": [
         { "title": "Shorthand all-of", "code": "const movers = defineQuery([Position, Velocity])" },
         {
@@ -669,15 +669,15 @@
       "stability": "stable",
       "deprecated": false,
       "signature": "function runQuery(world: World, query: Query): readonly EntityId[]",
-      "summary": "Return matching entities as a frozen array. Allocates each call; not for hot loops.",
+      "summary": "Return matching entities as a newly allocated array (typed readonly; not frozen at runtime). Allocates each call; prefer forEachEntityIndexed in hot loops.",
       "params": [
         { "name": "world", "type": "World", "optional": false, "description": "Target world." },
-        { "name": "query", "type": "Query", "optional": false, "description": "Query handle." }
+        { "name": "query", "type": "Query", "optional": false, "description": "Query handle (a raw component array is also accepted)." }
       ],
-      "returns": { "type": "Query", "description": "Cached query handle." },
-      "throws": [{ "type": "TypeError", "when": "a member is not a component handle." }],
+      "returns": { "type": "readonly EntityId[]", "description": "Newly allocated array of matching EntityIds (unfrozen at runtime)." },
+      "throws": [{ "type": "TypeError", "when": "query is neither a Query nor a component array." }],
       "examples": [],
-      "seeAlso": ["forEachEntity", "iterQuery"]
+      "seeAlso": ["forEachEntity", "forEachEntityIndexed", "iterQuery"]
     },
     {
       "name": "forEachEntity",
@@ -1238,10 +1238,10 @@
       "since": "0.1.0",
       "stability": "experimental",
       "deprecated": false,
-      "signature": "function transferableSnapshot(world: World): { buffer: SharedArrayBuffer; meta: WorldMeta }",
-      "summary": "Package a SAB-backed world for postMessage to a Worker.",
+      "signature": "function transferableSnapshot(world: World): { buffer: SharedArrayBuffer | ArrayBuffer; meta: WorldMeta }",
+      "summary": "Package a world snapshot for postMessage to a Worker (uses SharedArrayBuffer when available, falling back to ArrayBuffer).",
       "params": [
-        { "name": "world", "type": "World", "optional": false, "description": "SAB-backed world." }
+        { "name": "world", "type": "World", "optional": false, "description": "Source world." }
       ],
       "returns": { "type": "TransferableSnapshot", "description": "buffer + meta to send." },
       "examples": [
@@ -1274,7 +1274,7 @@
       ],
       "returns": {
         "type": "World",
-        "description": "Worker-side world view backed by the same SAB."
+        "description": "Worker-side world view backed by the snapshot buffer."
       },
       "examples": [],
       "seeAlso": ["transferableSnapshot"]
@@ -1287,13 +1287,13 @@
       "stability": "experimental",
       "deprecated": false,
       "signature": "function attachWorld(buffer: SharedArrayBuffer | ArrayBuffer, options?: DeserializeOptions & { readOnly?: boolean }): World",
-      "summary": "Attach to a SAB that was set up by another thread. Use readOnly when this thread should only read: every mutator, resetWorld included, then throws EcsError.",
+      "summary": "Attach to a SAB (or ArrayBuffer) snapshot that was set up by another thread. Use readOnly when this thread should only read: every mutator, resetWorld included, then throws EcsError.",
       "params": [
         {
           "name": "buffer",
-          "type": "SharedArrayBuffer",
+          "type": "SharedArrayBuffer | ArrayBuffer",
           "optional": false,
-          "description": "Shared buffer."
+          "description": "Shared or transferable snapshot buffer."
         },
         {
           "name": "options",
@@ -1689,7 +1689,7 @@
       "name": "Loop",
       "kind": "interface",
       "module": "aiecsjs/loop",
-      "since": "unreleased",
+      "since": "0.7.0",
       "stability": "stable",
       "definition": "interface Loop { start(): void; stop(): void }"
     },
@@ -1705,9 +1705,17 @@
       "name": "ObserverEvent",
       "kind": "type",
       "module": "aiecsjs/observers",
-      "since": "unreleased",
+      "since": "0.7.0",
       "stability": "stable",
       "definition": "type ObserverEvent = 'add' | 'remove' | 'set'"
+    },
+    {
+      "name": "ObserverOptions",
+      "kind": "interface",
+      "module": "aiecsjs/observers",
+      "since": "0.2.0",
+      "stability": "stable",
+      "definition": "interface ObserverOptions { signal?: AbortSignal }"
     },
     {
       "name": "SerializeOptions",
@@ -1742,10 +1750,18 @@
       "definition": "interface DeltaSerializer { capture(): Uint8Array; apply(world: World, delta: Uint8Array): void; reset(): void }"
     },
     {
+      "name": "WorldMeta",
+      "kind": "interface",
+      "module": "aiecsjs/worker",
+      "since": "0.1.0",
+      "stability": "experimental",
+      "definition": "interface WorldMeta { magic: number; formatVersion: number; aiecsjsVersion: string; indexBits: number; generationBits: number; maxComponents: number; maskWordCount: number; capacity: number; componentSchemas: Array<{ id: number; kind: 'soa' | 'aos' | 'tag'; schema: SoASchema | null }> }"
+    },
+    {
       "name": "TransferableSnapshot",
       "kind": "interface",
       "module": "aiecsjs/worker",
-      "since": "unreleased",
+      "since": "0.7.0",
       "stability": "experimental",
       "definition": "interface TransferableSnapshot { buffer: SharedArrayBuffer | ArrayBuffer; meta: WorldMeta }"
     },

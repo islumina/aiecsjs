@@ -255,6 +255,11 @@ tick(world, 1/60)
 
 ## Upgrading aiecsjs
 
+### 0.6.0 -> 0.7.0
+
+1. **`EntityRef.epoch` is now required.** `resetWorld` increments the world's epoch so refs taken before a reset cannot resolve to replacement entities that reuse the same packed `EntityId` and generation 0. Callers using `refOf`, `deref` and `aliveRef` require no changes. Only code that constructs `EntityRef` literals by hand (for example in unit tests) must include `readonly epoch: number` (starting at `0` for a fresh world).
+2. **Node.js floor is now `>=22.0.0` (was `>=18.0.0`).** Node 18 and 20 are end-of-life; CI runs Node 22, 24 and 26. Browser consumers are unaffected.
+
 ### 0.5.x -> 0.6.0 snapshots
 
 0.6.0 writes snapshot format 2. A format 2 snapshot carries a table of the components it uses, and loaders match data to components through that table instead of trusting creation-order ids. In 0.5.x, defining components in a different order in the loading session silently put data into the wrong components.
