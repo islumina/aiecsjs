@@ -28,6 +28,17 @@ describe('component definition', () => {
     expect(T.__kind).toBe('soa')
   })
 
+  it('defineComponent rejects non-positive or non-integer vector length with TypeError', () => {
+    for (const bad of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, undefined, '3']) {
+      expect(() =>
+        defineComponent({ pos: [Types.f32, bad as unknown as number] }),
+      ).toThrow(TypeError)
+      expect(() =>
+        defineComponent({ pos: [Types.f32, bad as unknown as number] }),
+      ).toThrow(/vector length/)
+    }
+  })
+
   it('defineTag returns a distinct tag', () => {
     const A = defineTag()
     const B = defineTag()

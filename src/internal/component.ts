@@ -118,6 +118,9 @@ export function defineComponent<S extends SoASchema>(
       type = decl
     } else if (Array.isArray(decl)) {
       const [t, len] = decl
+      if (!Number.isInteger(len) || len < 1) {
+        throw new TypeError(`aiecsjs: vector length for field "${name}" must be a positive integer`)
+      }
       type = t
       vectorLen = len
     } else {

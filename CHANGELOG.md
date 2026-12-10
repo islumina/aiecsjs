@@ -24,6 +24,8 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 - Delta `apply()` now checks `readOnly` up front, so applying an empty delta (or a component-less entity) to a read-only world throws `EcsError`, matching `STABILITY.md`.
 
+- `defineComponent` now validates that tuple vector lengths are positive integers (throwing `TypeError` otherwise), instead of letting `0`, negative, fractional, `NaN` or missing lengths allocate broken SoA columns later.
+
 ### Changes
 
 - Fixed: `defineQuery([B, A])` after `defineQuery([A, B])` (and a raw `[B, A]` array) now passes column views in its own declaration order, because the query cache keyed only the sorted component ids and handed back the first order's columns, so `forEachEntity` silently read and wrote the wrong component when fields shared names. `enterQuery` / `exitQuery` views of a `[B, A]` query likewise hand columns in `(b, a)` order. Both orders keep one query `id` and one per-world registration, and their enter/exit views keep one buffer, as before: an entity drained through one order is not delivered again through the other.
