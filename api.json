@@ -3,10 +3,10 @@
   "name": "aiecsjs",
   "version": "0.6.0",
   "generated": "2026-09-29",
-  "stability": "experimental",
+  "stability": "stable",
   "license": "MIT",
   "repository": "https://github.com/islumina/aiecsjs",
-  "runtime": ["browser", "node>=18"],
+  "runtime": ["browser", "node>=22"],
   "modules": [
     {
       "name": "aiecsjs",
@@ -1762,7 +1762,7 @@
       "kind": "interface",
       "module": "aiecsjs/relations",
       "since": "0.2.0",
-      "stability": "experimental",
+      "stability": "stable",
       "definition": "interface Relation<T = void> { readonly __kind: 'relation'; readonly __id: number; readonly __exclusive: boolean; readonly __hasData: boolean }"
     }
   ],

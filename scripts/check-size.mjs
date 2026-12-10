@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Verify gzip-compressed bundle size per ESM entry stays under budget.
 //
-// WHY THIS DIVERGES FROM THE VANILLA FAMILY SCRIPT (aieventjs/check-size.mjs):
-//   aiecsjs is the only package in the ai*js family that builds with tsup
-//   `splitting: true`. Under code-splitting each entry file is a thin re-export
-//   shell that immediately imports one or more shared `chunk-*.js` files.
+// WHY THIS DIVERGES FROM SINGLE-ENTRY PACKAGES (e.g. aieventjs/check-size.mjs):
+//   Multi-subpath ai*js packages (aiecsjs, aifsmjs, aispritejs, aibridgejs)
+//   build with tsup `splitting: true`. Under code-splitting each entry file is
+//   a thin re-export shell that immediately imports one or more shared
+//   `chunk-*.js` files.
 //   Measuring only the entry file itself (the vanilla approach) produces a
 //   grotesquely wrong number — e.g. index.js reports ~899 B when its true
 //   transitive closure is ~7295 B (the entry shell plus chunk-L5CMKMIP.js
