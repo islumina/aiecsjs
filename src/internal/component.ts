@@ -200,8 +200,8 @@ export function addComponent<C extends ComponentLike>(
 
   writeInitial(state, idx, info, bit, initial)
 
-  shared.hooks.observerDispatch?.fireAdd(state, eid, bit, prevMask, newMask)
   notifyMaskChange(state, eid, bit, prevMask, newMask)
+  shared.hooks.observerDispatch?.fireAdd(state, eid, bit, prevMask, newMask)
 }
 
 export function removeComponent<C extends ComponentLike>(

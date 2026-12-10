@@ -546,6 +546,31 @@ describe('onRemove sees the outgoing component', () => {
   })
 })
 
+describe('addComponent records reactive enter before observers run', () => {
+  it('removing the component inside onAdd sees enter before exit and leaves no stale enter', () => {
+    const A = defineTag()
+    const w = createWorld()
+    const q = defineQuery([A])
+    const en = enterQuery(q)
+    const ex = exitQuery(q)
+    const e = createEntity(w)
+    const snapshots: Array<{ entered: readonly number[]; exited: readonly number[] }> = []
+
+    onAdd(w, A, (eid) => {
+      removeComponent(w, eid, A)
+    })
+    observe(w, q, 'remove', () => {
+      snapshots.push({ entered: runQuery(w, en), exited: runQuery(w, ex) })
+    })
+
+    addComponent(w, e, A)
+    expect(hasComponent(w, e, A)).toBe(false)
+    expect(snapshots).toEqual([{ entered: [e], exited: [e] }])
+    expect(runQuery(w, en)).toEqual([])
+    expect(runQuery(w, ex)).toEqual([])
+  })
+})
+
 describe('observe() with a reactive (enter/exit) query', () => {
   it('registers the source query instead of draining it, and the observer fires', () => {
     const A = defineTag()

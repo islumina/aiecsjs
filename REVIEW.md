@@ -13,6 +13,7 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass. Historical fixed fin
 
 ## Fixed Summary
 
+- `addComponent` records reactive mask changes before firing `onAdd` / query `'add'` observers (matching `removeComponent`), fixing reactive enter/exit ordering on re-entrant removal inside `onAdd`.
 - `defineComponent` rejects non-positive or non-integer tuple vector lengths with `TypeError`.
 - `aiecsjs/loop` exports `Loop` and `LoopOptions`, completing public subpath signature type exports.
 - Delta `apply()` checks `readOnly` via `getWritableState`, so an empty delta on a read-only world throws `EcsError`.
