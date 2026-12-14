@@ -61,7 +61,7 @@ export function createLoop(options: LoopOptions): Loop {
   }
 
   let running = false
-  let handle = 0
+  let handle: number | null = null
   let lastT = 0
   let accumulator = 0
   // Bumped by every start(). A tick chain belongs to the start() that created
@@ -106,8 +106,8 @@ export function createLoop(options: LoopOptions): Loop {
     stop() {
       if (!running) return
       running = false
-      if (handle) cancelRaf(handle)
-      handle = 0
+      if (handle !== null) cancelRaf(handle)
+      handle = null
     },
   }
 }

@@ -4,6 +4,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ## [Unreleased]
 
+- Fixed: stopping a loop cancels a pending animation frame even when its request ID is zero.
 - Fixed: disposing a world detaches its observer listeners from their AbortSignals, including when a handler disposes the world during dispatch.
 - Fixed: destroying an entity now preserves relation edges created by an `onRemove` handler that resets the world and reuses its slot.
 
