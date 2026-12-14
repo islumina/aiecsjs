@@ -387,7 +387,7 @@
           "name": "options",
           "type": "{ key?: string }",
           "optional": true,
-          "description": "Stable serialization key: a non-empty string, unique in the process. Snapshot loaders resolve keyed components by key, keyless ones by creation-order id."
+          "description": "A non-empty string that identifies the component across snapshots. Redefining the same key with the same kind and field layout reuses the component ID. Keyless components are resolved by creation-order ID."
         }
       ],
       "returns": {
@@ -396,7 +396,7 @@
       },
       "throws": [
         { "type": "TypeError", "when": "schema is not a plain object, or a field declaration or field type is invalid." },
-        { "type": "EcsError", "when": "options.key is empty, not a string, or already defined." }
+        { "type": "EcsError", "when": "options.key is empty, is not a string or is registered with a different kind or field layout." }
       ],
       "examples": [
         {
@@ -462,7 +462,7 @@
       "throws": [
         {
           "type": "EcsError",
-          "when": "factory is given but not a function, or options.key is invalid or already defined."
+          "when": "factory is given but is not a function, or options.key is invalid or registered with a different component kind."
         }
       ],
       "examples": [
