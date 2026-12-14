@@ -1205,7 +1205,7 @@
       "stability": "experimental",
       "deprecated": false,
       "signature": "function createDeltaSerializer(world: World, options?: SerializeOptions): DeltaSerializer",
-      "summary": "Capture only changes since the previous capture. For network replication. Each capture carries formatVersion 2 and the component table; apply() resolves it like fromJSON (unknown components throw) before touching the target, and keeps slot indices. Wire format may change before 1.0.",
+      "summary": "Capture new or changed entities since the previous capture. apply() requires format 2 and known, matching components. It adds or updates data at the source slot indices. Source-side removals leave existing entities and components on the replica. The wire format may change before 1.0.",
       "params": [
         { "name": "world", "type": "World", "optional": false, "description": "Target world." },
         {

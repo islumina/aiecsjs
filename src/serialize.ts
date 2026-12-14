@@ -359,10 +359,7 @@ interface DeltaState {
   world: World
   // `options.components` allowlist (component ids); null = every component.
   allow: Set<number> | null
-  // Per-entity JSON signature of the last captured components. Stored as
-  // strings (not the snapshot objects) because toJSON hands out AoS data by
-  // reference: a retained snapshot would alias the live instances and every
-  // in-place AoS change would compare equal to itself.
+  // JSON signatures let capture compare each slot with its previous contents.
   lastSigs: Map<number, string> | null
 }
 
