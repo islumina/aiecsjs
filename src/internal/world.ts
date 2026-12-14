@@ -183,7 +183,15 @@ export function destroyWorld(world: World): void {
   state.queries = []
   state.queryMasks.clear()
   state.queryArchetypeCache = []
+  const observers = state.observers
   state.observers = []
+  for (const observer of observers) {
+    try {
+      observer.unsubscribe?.()
+    } catch {
+      // A non-standard signal may throw on removal. Finish releasing the world.
+    }
+  }
   state.relationStorage.clear()
   state.reactiveBuffers.clear()
   // Release the remaining large per-entity arrays / indices that the original

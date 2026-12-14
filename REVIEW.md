@@ -13,6 +13,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Historical fixed fin
 
 ## Fixed Summary
 
+- ECS-02: world disposal releases signal-bound observers. Other worlds using the same signal keep their subscriptions.
 - ECS-01: `destroyEntity` checks that it still owns the teardown before cleaning up relations, preserving the replacement entity's edges after a re-entrant reset.
 
 - `defineQuery()` rejects non-object descriptors, non-array `all`/`any`/`none` term lists, and sparse array holes with `TypeError`.

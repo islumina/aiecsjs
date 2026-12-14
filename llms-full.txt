@@ -137,6 +137,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ## [Unreleased]
 
+- Fixed: disposing a world detaches its observer listeners from their AbortSignals, including when a handler disposes the world during dispatch.
 - Fixed: destroying an entity now preserves relation edges created by an `onRemove` handler that resets the world and reuses its slot.
 
 ## [0.7.1] - 2026-12-10

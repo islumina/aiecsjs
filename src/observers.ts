@@ -137,7 +137,10 @@ function addObserver(
     if (idx >= 0) state.observers.splice(idx, 1)
   }
   if (signal?.aborted) return unsubscribe
-  if (signal !== undefined) signal.addEventListener('abort', unsubscribe, { once: true })
+  if (signal !== undefined) {
+    signal.addEventListener('abort', unsubscribe, { once: true })
+    entry.unsubscribe = unsubscribe
+  }
   state.observers.push(entry)
   return unsubscribe
 }
