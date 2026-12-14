@@ -15,8 +15,8 @@ import {
   IS_SAB_SUPPORTED,
   removeComponent,
   resetWorld,
-  setComponent,
   type SoAColumns,
+  setComponent,
   Types,
 } from '../src/index.js'
 import type { TransferableSnapshot } from '../src/internal/types.js'
