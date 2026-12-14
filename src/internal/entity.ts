@@ -134,15 +134,15 @@ export function destroyEntity(world: World, eid: EntityId): void {
   let owned: boolean
   try {
     shared.hooks.destroyObservers?.dispatchDestroyObservers(state, eid)
-
-    // Clean up relations referring to this entity
-    cleanupRelationsOnDestroy(state, eid)
   } finally {
     // resetWorld / destroyWorld clear the set, so a missing entry means a
     // handler already wiped this entity's slot.
     owned = state.destroying.delete(eid)
   }
   if (!owned || state.destroyed || !isAliveInternal(state, eid)) return
+
+  // A reset handler may already have created new edges at this slot.
+  cleanupRelationsOnDestroy(state, eid)
 
   // Read the mask AFTER teardown handlers ran: component changes they made on
   // this entity (removeComponent / addComponent) already recorded their own
