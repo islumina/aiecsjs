@@ -1,6 +1,6 @@
 # aiecsjs Review
 
-Current review state after the 2026-12-10 ai*js 0.7.0 pass. Historical fixed findings were summarised to keep AI context focused on still-relevant work.
+Current review state after the 2026-12-14 ai*js 0.7.x patch review. Historical fixed findings were summarised to keep AI context focused on still-relevant work.
 
 ## Current Known Issues / Backlog
 
@@ -10,6 +10,15 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Historical fixed fin
 | P3 | Snapshot entity ids | Documented | `fromJSON` / `deserializeWorld` re-create entities in snapshot order with fresh ids (holes in the slot range close up), so EntityIds stored inside component data are not remapped. Deferred: keeping slot indices on restore would let one hostile `eid` force the full-capacity allocation that the ECS-S-01 clamp prevents; it needs a design (an id remap table or a bounded slot-preserving restore). Delta `apply()` already keeps slots within the target's `maxEntities`. |
 | P3 | Query argument typing | Deferred | The query functions accept a raw component array at runtime, but their TypeScript signatures take `Query` only, so TypeScript users must call `defineQuery` (the README does). Deferred: widening the signatures is an API addition that belongs with the per-arity query typing design below. |
 | P3 | Lint noise | Deferred | Biome reports 84 `noExplicitAny` warnings (was 133): 80 are casts in tests, and the 4 in `src` are the public `forEachEntity` / `forEachEntityIndexed` callback types and `ComponentLike`. Deferred: removing those needs per-arity query typing across the public API, a separate design; the 0.6.0 pass only made local, behaviour-free reductions with identical public `.d.ts` signatures. |
+| P2 | D01: removal across a reset | Deferred | An `onRemove` handler can reset the world and recreate the same ID with the component. Cancelling the outer removal would preserve the replacement and suppress its trailing query notification. |
+| P2 | D02: removal on a recycled slot | Deferred | While an old component's removal is in flight, its slot/bit guard suppresses a remove on the next generation. Scoping the guard to the entity lifetime would deliver an additional nested removal. |
+| P2 | D03: removal during destroy | Deferred | During `destroyEntity`, an `onRemove` handler that calls `removeComponent` for the same component receives a second removal callback. Coalescing these calls changes notification delivery. |
+| P1 | D04: structural changes in an AoS factory | Deferred | A factory that changes its own entity can lose a nested add or leave a dead ID in a query. Preserving nested changes and cancelling stale adds requires a decision about which add notifications should fire. |
+| P2 | D05: disposal during query iteration | Deferred | An active pass can yield more IDs after disposal and throw on the next archetype. Stopping at disposal changes which callbacks run and how a suspended iterator finishes. |
+| P2 | D06: nested query iteration | Deferred | A nested pass can overwrite the outer visit stamps. Moving the current entity to a later matching archetype can then deliver it twice. Enforcing one visit would change callback delivery. |
+| P2 | D07: queries matching an empty entity | Deferred | Creating or destroying a bare entity can leave enter/exit buffers empty for an empty or none-only query. Recording these events changes the stream that consumers drain. |
+| P2 | D08: AoS defaults on restore | Deferred | Restoring a snapshot overlays saved properties on factory defaults, so a deleted default property can return. Exact restoration would also drop defaults added since an older save. |
+| P3 | D09: SoA layout comparison | Deferred | Snapshot field names containing layout delimiters can make different schemas compare equal. A field-by-field check would reject some snapshots accepted today. |
 
 ## Fixed Summary
 
