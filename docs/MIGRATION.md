@@ -143,7 +143,7 @@ addComponent(world, e, Position, { x: 0, y: 0 })
 addComponent(world, e, Velocity, { x: 1, y: 0 })
 ```
 
-The win is TypedArray-backed columns (fast iteration) and SAB-safe storage. The cost is the upfront component declarations.
+The win is TypedArray-backed columns for fast iteration. The cost is the upfront component declarations.
 
 **Heterogeneous references.** If your miniplex entities have `mesh: THREE.Mesh` properties, use `defineObjectComponent` in aiecsjs:
 
@@ -152,7 +152,7 @@ const MeshRef = defineObjectComponent<{ mesh: THREE.Mesh | null }>(() => ({ mesh
 addComponent(world, e, MeshRef, { mesh: someMesh })
 ```
 
-But remember: AoS components are main-thread only.
+A mesh reference belongs to the thread that created it. Store a mesh identifier if another thread needs to reconstruct the reference.
 
 **Iteration callbacks vs. iterators.** miniplex's `for (const e of query)` is convenient but allocates the iterator each frame. `forEachEntityIndexed(world, query, fn)` is the hot path (and yields the safe column index `i`); use `forEachEntity` when you only need the `EntityId`, and reach for `iterQuery` only when you need `for...of` semantics.
 
@@ -251,7 +251,7 @@ tick(world, 1/60)
 3. **Caching `getComponent()` return value** — after an entity's archetype changes, the view is stale. Re-fetch each frame.
 4. **Iterating with `for...of` on `runQuery` result** — `runQuery` allocates an array each call. Use `forEachEntityIndexed` in hot paths (or `forEachEntity` when you only need the `EntityId`).
    - **Indexing columns with the packed `EntityId`** — `pos.x[e]` corrupts after a slot is recycled. `forEachEntityIndexed`'s `(e, i, ...cols)` callback hands you the safe subscript `i`; with `forEachEntity`, use `getEntityIndex(e)`.
-5. **Trying to share AoS components across Workers** — only SoA components live in SharedArrayBuffer. Replace AoS with SoA before going multi-thread.
+5. **Expecting worker mutations to update the source world.** Worker snapshots copy SoA values and JSON-compatible AoS data. Send a new snapshot to communicate later changes.
 
 ## Upgrading aiecsjs
 

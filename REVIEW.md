@@ -13,6 +13,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass. Historical fixed fin
 
 ## Fixed Summary
 
+- DOC-02: worker documentation describes independent component storage after adopt or attach. A regression test covers both SoA and AoS values.
 - DOC-01: the stability contract and API reference describe compatible keyed component redefinition, including reuse of the existing ID.
 - ECS-03: `createLoop().stop()` recognises a pending animation frame with request ID zero and cancels it once.
 - ECS-02: world disposal releases signal-bound observers. Other worlds using the same signal keep their subscriptions.

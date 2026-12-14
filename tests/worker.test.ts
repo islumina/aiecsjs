@@ -5,14 +5,18 @@ import {
   createEntity,
   createWorld,
   defineComponent,
+  defineObjectComponent,
   destroyEntity,
   EcsError,
+  getComponent,
+  getEntityIndex,
   getWorldSize,
   hasComponent,
   IS_SAB_SUPPORTED,
   removeComponent,
   resetWorld,
   setComponent,
+  type SoAColumns,
   Types,
 } from '../src/index.js'
 import type { TransferableSnapshot } from '../src/internal/types.js'
@@ -42,6 +46,25 @@ describe('worker / SAB', () => {
     const snap = transferableSnapshot(w)
     const w2 = adoptSnapshot(snap)
     expect(hasComponent(w2, e as any, Position)).toBe(true)
+  })
+
+  it('adoptSnapshot and attachWorld restore independent SoA and AoS data', () => {
+    const Stats = defineObjectComponent(() => ({ hp: 10 }))
+    const source = createWorld()
+    const eid = createEntity(source)
+    addComponent(source, eid, Position, { x: 1 })
+    addComponent(source, eid, Stats)
+    const snap = transferableSnapshot(source)
+    const first = adoptSnapshot(snap)
+    setComponent(first, eid, Position, { x: 2 })
+    setComponent(first, eid, Stats, { hp: 5 })
+
+    const second = attachWorld(snap.buffer)
+    const i = getEntityIndex(eid)
+    expect((getComponent(first, eid, Position) as SoAColumns).x?.[i]).toBe(2)
+    expect(getComponent(first, eid, Stats)).toEqual({ hp: 5 })
+    expect((getComponent(second, eid, Position) as SoAColumns).x?.[i]).toBe(1)
+    expect(getComponent(second, eid, Stats)).toEqual({ hp: 10 })
   })
 
   it.skipIf(!IS_SAB_SUPPORTED)('attachWorld + readOnly prevents mutations', async () => {
