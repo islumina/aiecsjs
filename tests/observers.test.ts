@@ -174,6 +174,21 @@ describe('component observers', () => {
     expect(seen).toEqual([e])
   })
 
+  it('uses the matching entity mask at a non-zero offset for set and destroy', () => {
+    const w = createWorld()
+    createEntity(w)
+    const second = createEntity(w)
+    const query = defineQuery([Position])
+    const seen: string[] = []
+    observe(w, query, 'set', () => seen.push('set'))
+    observe(w, query, 'remove', () => seen.push('remove'))
+    addComponent(w, second, Position, { x: 1, y: 2 })
+    setComponent(w, second, Position, { x: 3, y: 4 })
+    destroyEntity(w, second)
+    expect(seen).toEqual(['set', 'remove'])
+    destroyWorld(w)
+  })
+
   it("query 'set' observer fires for a component listed only in any", () => {
     const w = createWorld()
     const P = defineComponent({ x: Types.f32 })

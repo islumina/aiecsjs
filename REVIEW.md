@@ -27,6 +27,7 @@ Current review state after the 2026-12-14 ai*js 0.7.x patch review. Historical f
 - DOC-01: the stability contract and API reference describe compatible keyed component redefinition, including reuse of the existing ID.
 - ECS-03: `createLoop().stop()` recognises a pending animation frame with request ID zero and cancels it once.
 - ECS-02: world disposal releases signal-bound observers. Other worlds using the same signal keep their subscriptions.
+- ECS-02 size follow-up: observers reuse the query mask matcher, retaining the entity offset for set and destroy notifications.
 - ECS-01: `destroyEntity` checks that it still owns the teardown before cleaning up relations, preserving the replacement entity's edges after a re-entrant reset.
 
 - `defineQuery()` rejects non-object descriptors, non-array `all`/`any`/`none` term lists, and sparse array holes with `TypeError`.

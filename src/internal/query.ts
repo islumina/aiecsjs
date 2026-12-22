@@ -589,9 +589,14 @@ function ensureReactiveBuffer(state: WorldState, qid: number): ReactiveBuffer {
 // --- Helpers ---
 
 // Whether a whole-entity (or archetype) mask satisfies a query's masks.
-function bundleMatches(state: WorldState, b: QueryMaskBundle, mask: Uint32Array): boolean {
+export function bundleMatches(
+  state: WorldState,
+  b: QueryMaskBundle,
+  mask: Uint32Array,
+  base = 0,
+): boolean {
   const words = state.options.maskWordCount
-  return matchesEntityMask(mask, 0, words, b.withMask, b.anyMask, b.noneMask, b.anyHasBits)
+  return matchesEntityMask(mask, base, words, b.withMask, b.anyMask, b.noneMask, b.anyHasBits)
 }
 
 function getComponentInfoById(componentId: number): ComponentInfo {

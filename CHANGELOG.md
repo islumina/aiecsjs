@@ -4,6 +4,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ## [Unreleased]
 
+- Reduced the observers bundle size by sharing query mask matching with the query engine.
 - Docs: clarified that delta apply requires format 2 and known components, and that source-side removals leave existing replica data in place.
 - Docs: corrected worker migration guidance and API examples for snapshot copies of SoA values and JSON-compatible AoS data.
 - Docs: clarified when a keyed component definition reuses its ID and when a conflicting definition throws.

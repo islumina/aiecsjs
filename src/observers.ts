@@ -1,17 +1,16 @@
 // aiecsjs/observers — observe component add/remove/set events.
 
-import { forEachSetBit, matchesEntityMask } from './internal/bitmask.js'
+import { forEachSetBit } from './internal/bitmask.js'
 import { getComponentInfo, registerObserverDispatch } from './internal/component.js'
 import { registerObserversAPI } from './internal/entity.js'
 import { EcsError } from './internal/errors.js'
-import { asQueryInternal, ensureQueryRegistered } from './internal/query.js'
+import { asQueryInternal, bundleMatches, ensureQueryRegistered } from './internal/query.js'
 import type {
   ComponentLike,
   EntityId,
   ObserverEntry,
   ObserverEvent,
   Query,
-  QueryMaskBundle,
   World,
   WorldState,
 } from './internal/types.js'
@@ -171,12 +170,6 @@ function fireComponent(
   }
 }
 
-// Whether the entity mask stored in `mask` at word offset `base` matches.
-function bundleMatches(bundle: QueryMaskBundle, mask: Uint32Array, base: number, w: number) {
-  const { withMask, anyMask, noneMask, anyHasBits } = bundle
-  return matchesEntityMask(mask, base, w, withMask, anyMask, noneMask, anyHasBits)
-}
-
 function fireAdd(
   state: WorldState,
   eid: EntityId,
@@ -209,7 +202,7 @@ function fireSet(state: WorldState, eid: EntityId, bit: number, value: unknown):
     const bundle = state.queryMasks.get(obs.queryId)
     if (!q || !bundle) continue
     if (!q.all.includes(componentId) && !q.any.includes(componentId)) continue
-    if (bundleMatches(bundle, state.entityMask, base, w)) obs.handler(eid, value)
+    if (bundleMatches(state, bundle, state.entityMask, base)) obs.handler(eid, value)
   }
 }
 
@@ -224,15 +217,14 @@ function dispatchQueryObservers(
   prev: Uint32Array,
   next: Uint32Array,
 ): void {
-  const w = state.options.maskWordCount
   const snapshot = Array.from(state.observers)
   for (const obs of snapshot) {
     if (obs.event === 'set' || obs.queryId === -1) continue
     if (!state.observers.includes(obs)) continue
     const bundle = state.queryMasks.get(obs.queryId)
     if (!bundle) continue
-    const wasMatch = bundleMatches(bundle, prev, 0, w)
-    const isMatch = bundleMatches(bundle, next, 0, w)
+    const wasMatch = bundleMatches(state, bundle, prev)
+    const isMatch = bundleMatches(state, bundle, next)
     if (obs.event === 'add' ? !wasMatch && isMatch : wasMatch && !isMatch) obs.handler(eid)
   }
 }
@@ -278,7 +270,7 @@ registerObserversAPI({
       if (obs.event !== 'remove' || obs.queryId === -1) continue
       if (!state.observers.includes(obs)) continue
       const bundle = state.queryMasks.get(obs.queryId)
-      if (bundle && bundleMatches(bundle, state.entityMask, base, w)) obs.handler(eid)
+      if (bundle && bundleMatches(state, bundle, state.entityMask, base)) obs.handler(eid)
     }
   },
 })
