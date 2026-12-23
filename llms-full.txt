@@ -137,6 +137,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ## [Unreleased]
 
+- Changed: the `observers.js` gzip budget in `scripts/check-size.mjs` rises from 8500 B to 8600 B. The entry measures 8492 B after the 0.7.x patch review fixes (signal listener cleanup on world disposal), leaving 8 B of headroom; the owner approved the increase so the next small fix does not force an unrelated refactor.
 - Reduced the observers bundle size by sharing query mask matching with the query engine.
 - Docs: clarified that delta apply requires format 2 and known components, and that source-side removals leave existing replica data in place.
 - Docs: corrected worker migration guidance and API examples for snapshot copies of SoA values and JSON-compatible AoS data.
