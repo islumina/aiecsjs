@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   addComponent,
   createEntity,
@@ -9,6 +9,7 @@ import {
   defineTag,
   deref,
   destroyEntity,
+  destroyWorld,
   EcsError,
   enterQuery,
   exitQuery,
@@ -173,6 +174,21 @@ describe('component observers', () => {
     expect(seen).toEqual([e])
   })
 
+  it('uses the matching entity mask at a non-zero offset for set and destroy', () => {
+    const w = createWorld()
+    createEntity(w)
+    const second = createEntity(w)
+    const query = defineQuery([Position])
+    const seen: string[] = []
+    observe(w, query, 'set', () => seen.push('set'))
+    observe(w, query, 'remove', () => seen.push('remove'))
+    addComponent(w, second, Position, { x: 1, y: 2 })
+    setComponent(w, second, Position, { x: 3, y: 4 })
+    destroyEntity(w, second)
+    expect(seen).toEqual(['set', 'remove'])
+    destroyWorld(w)
+  })
+
   it("query 'set' observer fires for a component listed only in any", () => {
     const w = createWorld()
     const P = defineComponent({ x: Types.f32 })
@@ -193,6 +209,46 @@ describe('component observers', () => {
     ac.abort()
     addComponent(w, createEntity(w), Position, { x: 0, y: 0 })
     expect(seen.length).toBe(1)
+  })
+
+  it("destroyWorld inside a handler removes only that world's abort listeners", () => {
+    const world = createWorld()
+    const other = createWorld()
+    const controller = new AbortController()
+    const options = { signal: controller.signal }
+    const detach = vi.spyOn(controller.signal, 'removeEventListener')
+    const seen: string[] = []
+    const off = onAdd(other, Player, () => seen.push('other'), options)
+    onAdd(world, Player, () => destroyWorld(world), options)
+    onAdd(world, Player, () => seen.push('disposed'), options)
+    onRemove(world, Player, () => {}, options)
+    onSet(world, Player, () => {}, options)
+    observe(world, defineQuery([Player]), 'add', () => seen.push('disposed query'), options)
+
+    addComponent(world, createEntity(world), Player)
+    expect(detach).toHaveBeenCalledTimes(5)
+    addComponent(other, createEntity(other), Player)
+    controller.abort()
+    addComponent(other, createEntity(other), Player)
+    expect(seen).toEqual(['other'])
+    off()
+  })
+
+  it('completes disposal when a signal throws while detaching its listener', () => {
+    const world = createWorld()
+    const broken = Object.assign(new AbortController().signal, {
+      removeEventListener() {
+        throw new Error('detach failed')
+      },
+    })
+    const healthy = new AbortController().signal
+    const detach = vi.spyOn(healthy, 'removeEventListener')
+    onAdd(world, Player, () => {}, { signal: broken })
+    onAdd(world, Player, () => {}, { signal: healthy })
+
+    expect(() => destroyWorld(world)).not.toThrow()
+    expect(detach).toHaveBeenCalledTimes(1)
+    expect(() => createEntity(world)).toThrow(EcsError)
   })
 
   it('onAdd with already-aborted signal never registers; returned unsubscribe is a no-op', () => {

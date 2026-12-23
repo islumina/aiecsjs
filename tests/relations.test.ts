@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addComponent,
   createEntity,
   createWorld,
+  defineTag,
   destroyEntity,
   EcsError,
   type EntityId,
   entityExists,
   getEntityGeneration,
   getEntityIndex,
+  resetWorld,
 } from '../src/index.js'
 import type { Relation } from '../src/internal/types.js'
+import { onRemove } from '../src/observers.js'
 import {
   addRelation,
   ChildOf,
@@ -165,6 +169,24 @@ describe('relations', () => {
     destroyEntity(w, b)
     const targets = getRelationTargets(w, a, Likes)
     expect(targets).not.toContain(b)
+  })
+
+  it('destroyEntity preserves replacement edges created after reset in onRemove', () => {
+    const w = createWorld()
+    const Tag = defineTag()
+    const victim = createEntity(w)
+    addComponent(w, victim, Tag)
+    let parent: EntityId | undefined
+    onRemove(w, Tag, () => {
+      resetWorld(w)
+      const child = createEntity(w)
+      expect(child).toBe(victim)
+      parent = createEntity(w)
+      addRelation(w, child, ChildOf, parent)
+    })
+
+    destroyEntity(w, victim)
+    expect(getRelationTargets(w, victim, ChildOf)).toEqual([parent])
   })
 
   it('ChildOf is a relation', () => {

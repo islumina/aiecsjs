@@ -2,6 +2,16 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
+## [Unreleased]
+
+- Reduced the observers bundle size by sharing query mask matching with the query engine.
+- Docs: clarified that delta apply requires format 2 and known components, and that source-side removals leave existing replica data in place.
+- Docs: corrected worker migration guidance and API examples for snapshot copies of SoA values and JSON-compatible AoS data.
+- Docs: clarified when a keyed component definition reuses its ID and when a conflicting definition throws.
+- Fixed: stopping a loop cancels a pending animation frame even when its request ID is zero.
+- Fixed: disposing a world detaches its observer listeners from their AbortSignals, including when a handler disposes the world during dispatch.
+- Fixed: destroying an entity now preserves relation edges created by an `onRemove` handler that resets the world and reuses its slot.
+
 ## [0.7.1] - 2026-12-10
 
 - Fixed: `onAdd`, `onRemove`, `onSet` and `observe` now attach `signal.addEventListener` before pushing the observer entry to `state.observers`, so a malformed `options.signal` throws `TypeError` without leaking a phantom observer.

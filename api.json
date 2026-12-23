@@ -130,10 +130,6 @@
         {
           "title": "Pre-allocated capacity",
           "code": "const world = createWorld({ initialCapacity: 16384 })"
-        },
-        {
-          "title": "SAB-backed world",
-          "code": "const world = createWorld({ buffer: new SharedArrayBuffer(64*1024*1024) })"
         }
       ],
       "seeAlso": ["destroyWorld", "resetWorld", "WorldOptions"]
@@ -387,7 +383,7 @@
           "name": "options",
           "type": "{ key?: string }",
           "optional": true,
-          "description": "Stable serialization key: a non-empty string, unique in the process. Snapshot loaders resolve keyed components by key, keyless ones by creation-order id."
+          "description": "A non-empty string that identifies the component across snapshots. Redefining the same key with the same kind and field layout reuses the component ID. Keyless components are resolved by creation-order ID."
         }
       ],
       "returns": {
@@ -396,7 +392,7 @@
       },
       "throws": [
         { "type": "TypeError", "when": "schema is not a plain object, or a field declaration or field type is invalid." },
-        { "type": "EcsError", "when": "options.key is empty, not a string, or already defined." }
+        { "type": "EcsError", "when": "options.key is empty, is not a string or is registered with a different kind or field layout." }
       ],
       "examples": [
         {
@@ -443,7 +439,7 @@
       "stability": "stable",
       "deprecated": false,
       "signature": "function defineObjectComponent<T>(factory?: () => T, options?: { key?: string }): AoSComponent<T>",
-      "summary": "Declare an Array-of-Structures component. Each entity stores a separate JS object. Main-thread only.",
+      "summary": "Declare an Array-of-Structures component. Each entity stores a separate JS object. Worker snapshots copy plain JSON-compatible object data.",
       "params": [
         {
           "name": "factory",
@@ -462,7 +458,7 @@
       "throws": [
         {
           "type": "EcsError",
-          "when": "factory is given but not a function, or options.key is invalid or already defined."
+          "when": "factory is given but is not a function, or options.key is invalid or registered with a different component kind."
         }
       ],
       "examples": [
@@ -1209,7 +1205,7 @@
       "stability": "experimental",
       "deprecated": false,
       "signature": "function createDeltaSerializer(world: World, options?: SerializeOptions): DeltaSerializer",
-      "summary": "Capture only changes since the previous capture. For network replication. Each capture carries formatVersion 2 and the component table; apply() resolves it like fromJSON (unknown components throw) before touching the target, and keeps slot indices. Wire format may change before 1.0.",
+      "summary": "Capture new or changed entities since the previous capture. apply() requires format 2 and known, matching components. It adds or updates data at the source slot indices. Source-side removals leave existing entities and components on the replica. The wire format may change before 1.0.",
       "params": [
         { "name": "world", "type": "World", "optional": false, "description": "Target world." },
         {
@@ -1274,7 +1270,7 @@
       ],
       "returns": {
         "type": "World",
-        "description": "Worker-side world view backed by the snapshot buffer."
+        "description": "An independent world reconstructed from the snapshot bytes."
       },
       "examples": [],
       "seeAlso": ["transferableSnapshot"]
@@ -1287,7 +1283,7 @@
       "stability": "experimental",
       "deprecated": false,
       "signature": "function attachWorld(buffer: SharedArrayBuffer | ArrayBuffer, options?: DeserializeOptions & { readOnly?: boolean }): World",
-      "summary": "Attach to a SAB (or ArrayBuffer) snapshot that was set up by another thread. Use readOnly when this thread should only read: every mutator, resetWorld included, then throws EcsError.",
+      "summary": "Restore an independent world from SharedArrayBuffer or ArrayBuffer snapshot bytes. With readOnly enabled, mutators including resetWorld throw EcsError.",
       "params": [
         {
           "name": "buffer",
@@ -1302,7 +1298,7 @@
           "description": "readOnly flag plus the deserializeWorld options (onUnknownVersion, onUnknownComponent, components)."
         }
       ],
-      "returns": { "type": "World", "description": "Attached world view." },
+      "returns": { "type": "World", "description": "A restored world with its own component storage." },
       "examples": [],
       "seeAlso": ["detachWorld", "adoptSnapshot"]
     },
@@ -1314,7 +1310,7 @@
       "stability": "experimental",
       "deprecated": false,
       "signature": "function detachWorld(world: World): void",
-      "summary": "Release this thread's view of a shared world. Does NOT free the SAB.",
+      "summary": "Dispose of the restored world. The snapshot buffer can be used again.",
       "params": [
         { "name": "world", "type": "World", "optional": false, "description": "Attached world." }
       ],

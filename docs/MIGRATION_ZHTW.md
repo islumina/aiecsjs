@@ -143,7 +143,7 @@ addComponent(world, e, Position, { x: 0, y: 0 })
 addComponent(world, e, Velocity, { x: 1, y: 0 })
 ```
 
-收益是 TypedArray 欄位（快速迭代）與 SAB 安全儲存。代價是元件需要事先宣告。
+收益是 可快速迭代的 TypedArray 欄位。代價是元件需要事先宣告。
 
 **異質參考。** 若 miniplex 實體有 `mesh: THREE.Mesh` 屬性，aiecsjs 中請用 `defineObjectComponent`：
 
@@ -152,7 +152,7 @@ const MeshRef = defineObjectComponent<{ mesh: THREE.Mesh | null }>(() => ({ mesh
 addComponent(world, e, MeshRef, { mesh: someMesh })
 ```
 
-但記住：AoS 元件僅限主執行緒。
+Mesh 參照屬於建立它的執行緒。若另一個執行緒也需要這個 mesh，請儲存可供重建參照的識別碼。
 
 **iteration callback vs. iterator。** miniplex 的 `for (const e of query)` 方便但每幀分配 iterator。`forEachEntityIndexed(world, query, fn)` 是熱路徑（且提供安全的欄位索引 `i`）；只需要 `EntityId` 時用 `forEachEntity`，只有需要 `for...of` 語義時才使用 `iterQuery`。
 
@@ -251,7 +251,7 @@ tick(world, 1/60)
 3. **快取 `getComponent()` 回傳值** — 實體 archetype 改變後該 view 已失效。每幀請重新取得。
 4. **對 `runQuery` 結果用 `for...of` 迭代** — `runQuery` 每次呼叫都分配陣列。熱路徑請改用 `forEachEntityIndexed`（只需要 `EntityId` 時用 `forEachEntity`）。
    - **以封裝後的 `EntityId` 索引欄位** — `pos.x[e]` 在 slot 被回收後會損毀。`forEachEntityIndexed` 的 `(e, i, ...cols)` callback 直接提供安全索引 `i`；使用 `forEachEntity` 時請用 `getEntityIndex(e)`。
-5. **嘗試跨 Worker 共享 AoS 元件** — 僅 SoA 元件能存於 SharedArrayBuffer。多執行緒前請先把 AoS 換成 SoA。
+5. **預期 Worker 的修改會同步到來源 world。** Worker 快照會複製 SoA 數值與相容於 JSON 的 AoS 資料。後續的修改需要另送快照。
 
 ## 升級 aiecsjs
 

@@ -1,6 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLoop } from '../src/loop.js'
 
+it('stop cancels animation frame handle zero exactly once', async () => {
+  const cancel = vi.fn()
+  vi.stubGlobal('requestAnimationFrame', () => 0)
+  vi.stubGlobal('cancelAnimationFrame', cancel)
+  vi.resetModules()
+  try {
+    const { createLoop } = await import('../src/loop.js')
+    const loop = createLoop({ onUpdate() {} })
+    loop.start()
+    loop.stop()
+    loop.stop()
+    expect(cancel.mock.calls).toEqual([[0]])
+  } finally {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  }
+})
+
 // Loop runs on RAF when available, falling back to setTimeout(16). In Node
 // (vitest default), RAF is undefined so we mock setTimeout via fake timers.
 // This makes the previous wall-clock setTimeout(50) tests deterministic.

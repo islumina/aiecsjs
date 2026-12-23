@@ -221,6 +221,7 @@ export interface ObserverEntry {
   componentBit: number // -1 means "any component" (used by query observe)
   queryId: number // -1 means component-only
   handler: (eid: EntityId, value?: unknown) => void
+  unsubscribe?: () => void // saved for signal-bound entries so disposal detaches the listener
 }
 
 export interface CommandBufferState {
