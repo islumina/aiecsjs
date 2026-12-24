@@ -195,14 +195,26 @@ export function addComponent<C extends ComponentLike>(
 
   // Unpack to raw index for sparse-array lookups
   const idx = (eid as number) & state.options.indexMask
-  if (hasBit(state, idx, bit)) {
+  let present = hasBit(state, idx, bit)
+  // Build the AoS instance before the structural change, so a factory that
+  // throws or returns nothing leaves the entity untouched.
+  if (!present && info.kind === 'aos') {
+    // defineObjectComponent always stores a factory for an AoS component.
+    const inst = info.factory!()
+    // A nullish factory result is rejected: the slot would read as absent
+    // and a later write of initial data would crash.
+    if (inst == null) throw new EcsError('aiecsjs: factory result must not be null or undefined')
+    // The factory may have recycled the slot, added this component or moved
+    // the entity. Only publish our instance if the original entity still needs it.
+    if (!isAliveInternal(state, eid)) return
+    present = hasBit(state, idx, bit)
+    if (!present) state.componentStorageByBit[bit]!.aos![idx] = inst
+  }
+  if (present) {
     if (initial !== undefined) writeInitial(state, idx, info, bit, initial)
     return
   }
   const prev = state.archetypes[state.entityArchetype[idx]!]!
-  // Build the AoS instance before the structural change, so a factory that
-  // throws or returns nothing leaves the entity untouched.
-  if (info.kind === 'aos') aosInstance(state, idx, info, bit)
   const newMask = migrateEntity(state, eid, idx, prev, bit)
 
   writeInitial(state, idx, info, bit, initial)
@@ -344,7 +356,7 @@ function writeInitial(
       }
     }
   } else if (info.kind === 'aos') {
-    const inst = aosInstance(state, idx, info, bit)
+    const inst = storage!.aos![idx]
     if (initial && typeof initial === 'object') {
       // SECURITY: do NOT use `Object.assign(inst, initial)` here. When `initial`
       // comes from `JSON.parse(untrustedBytes)` — e.g. via `fromJSON`,
@@ -362,20 +374,6 @@ function writeInitial(
     }
   }
   // tag: nothing
-}
-
-// The AoS instance at slot `idx`, created by the component's factory on first
-// use. A nullish factory result is rejected: the slot would read as absent
-// and a later write of initial data would crash.
-function aosInstance(state: WorldState, idx: number, info: ComponentInfo, bit: number): unknown {
-  const aos = state.componentStorageByBit[bit]!.aos!
-  if (aos[idx] === undefined) {
-    // defineObjectComponent always stores a factory for an AoS component.
-    const inst = info.factory!()
-    if (inst == null) throw new EcsError('aiecsjs: factory result must not be null or undefined')
-    aos[idx] = inst
-  }
-  return aos[idx]
 }
 
 function clearSoAEntity(soa: SoAColumns, fields: FieldInfo[], eid: number): void {
@@ -417,11 +415,6 @@ function migrateEntity(
   prev: ArchetypeState,
   bit: number,
 ): Uint32Array {
-  // The destination uses the pre-factory snapshot, but a re-entrant factory
-  // may have moved the row.
-  const srcArch = state.archetypes[state.entityArchetype[idx]!]
-  if (!srcArch) return prev.mask
-
   // Membership was checked before migration, so the source bit determines
   // the direction. Archetype masks stay immutable across nested dispatches.
   if (!prev.edges) prev.edges = new Map<number, ArchetypeState>()
@@ -434,9 +427,9 @@ function migrateEntity(
     edges.set(bit, destArch)
   }
 
-  if (destArch !== srcArch) {
+  if (destArch !== prev) {
     // Swap-pop from src, append to dest (rows are keyed by packed eid)
-    removeRow(srcArch, packedEid)
+    removeRow(prev, packedEid)
     addRow(destArch, packedEid)
     state.entityArchetype[idx] = destArch.id
   }

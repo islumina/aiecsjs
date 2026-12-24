@@ -141,6 +141,10 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 - Spawning and destroying entities and toggling components are faster on repeated archetype transitions. Component lookups and writes now test a single bit without copying the entity mask. No API or behaviour changes.
 
+### Fixed
+
+- `addComponent()` now respects changes an AoS factory makes to the target entity. Destroying the entity cancels the add without leaving a stale instance. A nested add of the same component keeps its instance, receives the outer initial values and fires add notifications only once.
+
 ## [0.7.2] - 2026-12-23
 
 - Changed: the `observers.js` gzip budget in `scripts/check-size.mjs` rises from 8500 B to 8600 B. The entry measures 8492 B after the 0.7.x patch review fixes (signal listener cleanup on world disposal), leaving 8 B of headroom; the owner approved the increase so the next small fix does not force an unrelated refactor.
