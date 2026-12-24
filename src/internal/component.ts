@@ -1,9 +1,10 @@
-import { clearBit, cloneMask, forEachSetBit, setBit, testBit } from './bitmask.js'
+import { forEachSetBit } from './bitmask.js'
 import { isAliveInternal } from './entity.js'
 import { EcsError } from './errors.js'
 import { ids, shared } from './registry.js'
 import type {
   AoSComponent,
+  ArchetypeState,
   ComponentInfo,
   ComponentInit,
   ComponentLike,
@@ -26,7 +27,6 @@ import {
   getOrRegisterComponentBit,
   getWorldState,
   getWritableState,
-  readEntityMask,
   removeRow,
   tryGetComponentBit,
   writeEntityMask,
@@ -175,6 +175,11 @@ export function getComponentInfo(component: ComponentLike): ComponentInfo {
 
 // --- Component ops on entities ---
 
+function hasBit(state: WorldState, idx: number, bit: number): boolean {
+  const word = idx * state.options.maskWordCount + (bit >>> 5)
+  return ((state.entityMask[word] ?? 0) & (1 << (bit & 31))) !== 0
+}
+
 export function addComponent<C extends ComponentLike>(
   world: World,
   eid: EntityId,
@@ -188,23 +193,22 @@ export function addComponent<C extends ComponentLike>(
   const info = getComponentInfo(component)
   const bit = getOrRegisterComponentBit(state, info)
 
+  // Unpack to raw index for sparse-array lookups
   const idx = (eid as number) & state.options.indexMask
-  const prevMask = readEntityMask(state, eid)
-  if (testBit(prevMask, bit)) {
+  if (hasBit(state, idx, bit)) {
     if (initial !== undefined) writeInitial(state, idx, info, bit, initial)
     return
   }
-  const newMask = cloneMask(prevMask)
-  setBit(newMask, bit)
+  const prev = state.archetypes[state.entityArchetype[idx]!]!
   // Build the AoS instance before the structural change, so a factory that
   // throws or returns nothing leaves the entity untouched.
   if (info.kind === 'aos') aosInstance(state, idx, info, bit)
-  migrateEntity(state, eid as number, newMask)
+  const newMask = migrateEntity(state, eid, idx, prev, bit)
 
   writeInitial(state, idx, info, bit, initial)
 
-  notifyMaskChange(state, eid, bit, prevMask, newMask)
-  shared.hooks.observerDispatch?.fireAdd(state, eid, bit, prevMask, newMask)
+  notifyMaskChange(state, eid, bit, prev.mask, newMask)
+  shared.hooks.observerDispatch?.fireAdd(state, eid, bit, prev.mask, newMask)
 }
 
 export function removeComponent<C extends ComponentLike>(
@@ -217,14 +221,15 @@ export function removeComponent<C extends ComponentLike>(
   const info = getComponentInfo(component)
   const bit = tryGetComponentBit(state, info)
   if (bit === undefined) return
-  if (!testBit(readEntityMask(state, eid), bit)) return
+  const idx = eid & state.options.indexMask
+  if (!hasBit(state, idx, bit)) return
 
   // Component-level onRemove fires BEFORE the mask write, while the component
   // is still attached, so handlers can read the outgoing value with
   // getComponent — the same guarantee destroyEntity gives. The `removing` key
   // makes a nested removeComponent of this same component a no-op (the outer
   // call finishes the removal) instead of re-firing onRemove forever.
-  const key = ((eid as number) & state.options.indexMask) * state.options.maxComponents + bit
+  const key = idx * state.options.maxComponents + bit
   if (state.removing.has(key)) return
   state.removing.add(key)
   try {
@@ -235,19 +240,16 @@ export function removeComponent<C extends ComponentLike>(
   // A handler may have destroyed the entity (destroy already tore the
   // component down) or otherwise dropped the component.
   if (!isAliveInternal(state, eid)) return
-  const prevMask = readEntityMask(state, eid)
-  if (!testBit(prevMask, bit)) return
+  if (!hasBit(state, idx, bit)) return
+  const prev = state.archetypes[state.entityArchetype[idx]!]!
 
   // Write the new mask BEFORE firing query observers so they see the
   // post-removal state (and thus correctly detect "entity left this query").
-  const newMask = cloneMask(prevMask)
-  clearBit(newMask, bit)
-  migrateEntity(state, eid as number, newMask)
+  const newMask = migrateEntity(state, eid, idx, prev, bit)
 
   // Clear the storage and record the reactive exit BEFORE the query observers
   // run: a 'remove' observer that re-adds the component must keep its data
   // and its enter. The component-level onRemove above already read the value.
-  const idx = (eid as number) & state.options.indexMask
   const storage = state.componentStorageByBit[bit]
   if (storage?.kind === 'soa' && storage.soa) {
     clearSoAEntity(storage.soa, info.fields, idx)
@@ -255,8 +257,8 @@ export function removeComponent<C extends ComponentLike>(
     storage.aos[idx] = undefined
   }
 
-  notifyMaskChange(state, eid, bit, prevMask, newMask)
-  shared.hooks.observerDispatch?.fireRemoveQuery(state, eid, prevMask, newMask)
+  notifyMaskChange(state, eid, bit, prev.mask, newMask)
+  shared.hooks.observerDispatch?.fireRemoveQuery(state, eid, prev.mask, newMask)
 }
 
 export function hasComponent<C extends ComponentLike>(
@@ -269,8 +271,7 @@ export function hasComponent<C extends ComponentLike>(
   const info = getComponentInfo(component)
   const bit = tryGetComponentBit(state, info)
   if (bit === undefined) return false
-  const mask = readEntityMask(state, eid)
-  return testBit(mask, bit)
+  return hasBit(state, eid & state.options.indexMask, bit)
 }
 
 export function getComponent<C extends ComponentLike>(
@@ -283,8 +284,7 @@ export function getComponent<C extends ComponentLike>(
   const info = getComponentInfo(component)
   const bit = tryGetComponentBit(state, info)
   if (bit === undefined) return undefined
-  const mask = readEntityMask(state, eid)
-  if (!testBit(mask, bit)) return undefined
+  if (!hasBit(state, eid & state.options.indexMask, bit)) return undefined
   const storage = state.componentStorageByBit[bit]
   if (!storage) return undefined
   if (storage.kind === 'soa') return storage.soa
@@ -306,7 +306,7 @@ export function setComponent<C extends ComponentLike, V>(
     throw new EcsError(`aiecsjs: setComponent on dead entity ${eid}`)
   const info = getComponentInfo(component)
   const bit = tryGetComponentBit(state, info)
-  if (bit === undefined || !testBit(readEntityMask(state, eid), bit)) {
+  if (bit === undefined || !hasBit(state, eid & state.options.indexMask, bit)) {
     // Adding via set
     addComponent(world, eid, component, value as ComponentInit<C>)
     return
@@ -410,26 +410,39 @@ export function clearAllEntityStorages(state: WorldState, eid: EntityId): void {
   })
 }
 
-function migrateEntity(state: WorldState, packedEid: number, newMask: Uint32Array): void {
-  // Unpack to raw index for sparse-array lookups
-  const idx = packedEid & state.options.indexMask
-  const srcArchId = state.entityArchetype[idx] ?? 0
-  const srcArch = state.archetypes[srcArchId]
-  if (!srcArch) return
+function migrateEntity(
+  state: WorldState,
+  packedEid: number,
+  idx: number,
+  prev: ArchetypeState,
+  bit: number,
+): Uint32Array {
+  // The destination uses the pre-factory snapshot, but a re-entrant factory
+  // may have moved the row.
+  const srcArch = state.archetypes[state.entityArchetype[idx]!]
+  if (!srcArch) return prev.mask
 
-  const found = findOrCreateArchetype(state, newMask)
-  const destArchId = found.archId
-  const destArch = state.archetypes[destArchId]
-  if (!destArch) return
+  // Membership was checked before migration, so the source bit determines
+  // the direction. Archetype masks stay immutable across nested dispatches.
+  if (!prev.edges) prev.edges = new Map<number, ArchetypeState>()
+  const edges = prev.edges
+  let destArch = edges.get(bit)
+  if (!destArch) {
+    const mask = prev.mask.slice()
+    mask[bit >>> 5] = mask[bit >>> 5]! ^ (1 << (bit & 31))
+    destArch = findOrCreateArchetype(state, mask)
+    edges.set(bit, destArch)
+  }
 
-  if (destArchId !== srcArchId) {
+  if (destArch !== srcArch) {
     // Swap-pop from src, append to dest (rows are keyed by packed eid)
     removeRow(srcArch, packedEid)
     addRow(destArch, packedEid)
-    state.entityArchetype[idx] = destArchId
+    state.entityArchetype[idx] = destArch.id
   }
 
-  writeEntityMask(state, packedEid, newMask)
+  writeEntityMask(state, packedEid, destArch.mask)
+  return destArch.mask
 }
 
 // --- Observer dispatch (lazy-bound) ---
@@ -475,7 +488,7 @@ function notifyMaskChange(
 // removals bit by bit made a `none`-term query match an intermediate mask and
 // record an enter for an entity that never matched it.
 //
-// SNAPSHOT DISCIPLINE: `prevMask` is a private copy captured after destroy's
+// SNAPSHOT DISCIPLINE: `prevMask` is the immutable archetype mask captured after destroy's
 // teardown handlers ran (their own add/removeComponent calls already recorded
 // those transitions). We only read it.
 export function dispatchDestroyMaskChange(
@@ -483,10 +496,9 @@ export function dispatchDestroyMaskChange(
   eid: EntityId,
   prevMask: Uint32Array,
 ): void {
-  const w = state.options.maskWordCount
-  const empty = new Uint32Array(w)
+  const empty = state.archetypes[0]!.mask
   const destroyed = new Set<number>()
-  forEachSetBit(prevMask, 0, w, (bit) => {
+  forEachSetBit(prevMask, 0, prevMask.length, (bit) => {
     shared.hooks.maskChange?.(state, eid, bit, prevMask, empty, destroyed)
   })
 }
