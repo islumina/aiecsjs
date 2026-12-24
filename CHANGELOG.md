@@ -2,7 +2,7 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
-## [Unreleased]
+## [0.7.3] - 2026-12-25
 
 ### Performance
 
