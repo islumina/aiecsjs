@@ -178,6 +178,7 @@ export interface WorldComponentStorage {
 }
 
 export interface ArchetypeState {
+  edges?: Map<number, ArchetypeState>
   id: number
   mask: Uint32Array
   size: number

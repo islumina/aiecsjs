@@ -22,6 +22,7 @@ Current review state after the 2026-12-14 ai*js 0.7.x patch review. Historical f
 
 ## Fixed Summary
 
+- D04: `addComponent` checks liveness and membership after the AoS factory returns, then migrates from the current archetype. A nested add of the same component owns the instance and the add notifications.
 - DOC-03: delta documentation describes strict component resolution and additive updates. Only full snapshot loaders expose the skip and best-effort options.
 - DOC-02: worker documentation describes independent component storage after adopt or attach. A regression test covers both SoA and AoS values.
 - DOC-01: the stability contract and API reference describe compatible keyed component redefinition, including reuse of the existing ID.

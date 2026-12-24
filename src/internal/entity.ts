@@ -2,7 +2,7 @@ import { clearAllEntityStorages, dispatchDestroyMaskChange } from './component.j
 import { EcsError } from './errors.js'
 import { shared } from './registry.js'
 import type { EntityId, ResolvedWorldOptions, World, WorldState } from './types.js'
-import { addRow, ensureCapacity, getWorldState, readEntityMask, removeRow } from './world.js'
+import { addRow, ensureCapacity, getWorldState, removeRow } from './world.js'
 
 // --- Default bit layout constants (used by public getEntityIndex / getEntityGeneration / packEntity) ---
 // These use the default 24/8 split. See §4.4 limitation: callers using non-default
@@ -148,7 +148,7 @@ export function destroyEntity(world: World, eid: EntityId): void {
   // this entity (removeComponent / addComponent) already recorded their own
   // reactive enter/exit, so the exit notification below must start from the
   // live mask or those components would be reported twice.
-  const prevMask = readEntityMask(state, eid)
+  const arch = state.archetypes[state.entityArchetype[idx]!]!
 
   // Zero the SoA columns / undefine the AoS slots the entity owned, before
   // the mask is cleared. Without this, destroyed entities leave stale data
@@ -156,7 +156,7 @@ export function destroyEntity(world: World, eid: EntityId): void {
   clearAllEntityStorages(state, eid)
 
   // Swap-pop from its archetype (isAliveInternal above proved it exists)
-  removeRow(state.archetypes[state.entityArchetype[idx] ?? 0]!, eid)
+  removeRow(arch, eid)
 
   // Notify the REACTIVE enter/exit surface that the entity is leaving every
   // query it was matching. destroyEntity clears the mask wholesale rather than
@@ -164,7 +164,7 @@ export function destroyEntity(world: World, eid: EntityId): void {
   // empty on destroy (asymmetric with observe(q,'remove')). We pass the
   // post-teardown snapshot; the helper computes post-state = empty mask
   // (component absent).
-  dispatchDestroyMaskChange(state, eid, prevMask)
+  if (shared.hooks.maskChange) dispatchDestroyMaskChange(state, eid, arch.mask)
 
   // Wipe state
   state.entityArchetype[idx] = 0

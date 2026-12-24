@@ -1,5 +1,5 @@
 import { VERSION } from '../version.js'
-import { cloneMask, createMask, maskHash } from './bitmask.js'
+import { createMask, maskHash } from './bitmask.js'
 import { EcsError } from './errors.js'
 import { ids, shared } from './registry.js'
 import type {
@@ -333,18 +333,16 @@ function growSoAColumns(soa: SoAColumns, fields: FieldInfo[], newCap: number): v
 
 // --- Archetype management ---
 
-export function findOrCreateArchetype(
-  state: WorldState,
-  mask: Uint32Array,
-): { archId: number; created: boolean } {
+// Callers transfer ownership of a fresh mask so it can serve as an immutable snapshot.
+export function findOrCreateArchetype(state: WorldState, mask: Uint32Array): ArchetypeState {
   const key = maskHash(mask)
   const existing = state.archetypeByMaskHash.get(key)
-  if (existing !== undefined) return { archId: existing, created: false }
+  if (existing !== undefined) return state.archetypes[existing]!
 
   const id = state.archetypes.length
   const arch: ArchetypeState = {
     id,
-    mask: cloneMask(mask),
+    mask,
     size: 0,
     capacity: 16,
     entities: new Uint32Array(16),
@@ -353,7 +351,7 @@ export function findOrCreateArchetype(
   state.archetypes.push(arch)
   state.archetypeByMaskHash.set(key, id)
   state.queryVersion++
-  return { archId: id, created: true }
+  return arch
 }
 
 // Append `eid` as the last row of `arch`, doubling its row storage when full.
@@ -409,16 +407,6 @@ export function getOrRegisterComponentBit(state: WorldState, info: ComponentInfo
   }
   state.componentStorageByBit[bit] = storage
   return bit
-}
-
-// Read a bitmask out of state.entityMask[] into a fresh Uint32Array.
-export function readEntityMask(state: WorldState, eid: number): Uint32Array {
-  const w = state.options.maskWordCount
-  const out = new Uint32Array(w)
-  const idx = eid & state.options.indexMask
-  const base = idx * w
-  for (let i = 0; i < w; i++) out[i] = state.entityMask[base + i] ?? 0
-  return out
 }
 
 export function writeEntityMask(state: WorldState, eid: number, mask: Uint32Array): void {
