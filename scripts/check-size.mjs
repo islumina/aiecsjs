@@ -35,7 +35,7 @@ const budgets = {
   'index.js':     8500,  // actual ~7295 B
   'loop.js':       700,  // actual  ~424 B
   'commands.js':  6000,  // actual ~5193 B
-  'observers.js': 8500,  // actual ~7381 B
+  'observers.js': 8600,  // actual ~8492 B (0.7.2); raised from 8500 for headroom
   'serialize.js': 7500,  // actual ~6357 B
   'worker.js':    8000,  // actual ~6836 B
   'relations.js': 6500,  // actual ~5494 B
