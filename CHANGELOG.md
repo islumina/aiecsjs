@@ -2,6 +2,12 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
+## [Unreleased]
+
+### Fixed
+
+- `fromJSON`, `deserializeWorld` and delta `apply()` reject malformed entity and component lists with `EcsError` before creating or modifying a world.
+
 ## [0.7.3] - 2026-12-25
 
 ### Performance
