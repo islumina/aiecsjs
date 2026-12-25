@@ -343,6 +343,33 @@ describe('serialize', () => {
     expect(cols.hp?.[eInW2]).toBe(42)
   })
 
+  const first = { eid: 1, components: [] }
+  it.each([
+    ['missing entities', { entities: undefined }],
+    ['non-array entities', { entities: {} }],
+    ['null entity', { entities: [first, null] }],
+    ['missing components', { entities: [first, { eid: 2 }] }],
+    ['non-array components', { entities: [first, { eid: 2, components: {} }] }],
+    ['string components', { entities: [first, { eid: 2, components: '' }] }],
+    ['null component', { entities: [first, { eid: 2, components: [null] }] }],
+    ['non-array component table', { components: {} }],
+    ['null table entry', { components: [null] }],
+  ])('rejects %s before applying any entity', (_, patch) => {
+    const source = createWorld()
+    const target = createWorld()
+    const delta = createDeltaSerializer(source)
+    const body = JSON.parse(JSON.stringify({ ...toJSON(source), ...patch }))
+    const bytes = serializeBinaryFromSnapshot(body)
+    const error = expect.objectContaining({
+      constructor: EcsError,
+      message: expect.stringMatching(/^aiecsjs:/),
+    })
+    expect.soft(() => fromJSON(body)).toThrow(error)
+    expect.soft(() => deserializeWorld(bytes)).toThrow(error)
+    expect.soft(() => delta.apply(target, bytes)).toThrow(error)
+    expect(getWorldSize(target)).toBe(0)
+  })
+
   // unpackBinary best-effort: a corrupt JSON body must surface a namespaced
   // aiecsjs: error rather than a raw SyntaxError. We keep a valid header (magic +
   // version) and clobber a byte inside the JSON region so the body fails to parse.

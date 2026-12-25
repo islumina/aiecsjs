@@ -157,6 +157,15 @@ function describeComponent(
   return `soa(${list.map((f) => `${f.name}:${f.type}${f.vectorLen === 1 ? '' : `*${f.vectorLen}`}`).join(',')})`
 }
 
+function checkComponents(value: unknown): void {
+  if (!Array.isArray(value)) throw new EcsError('aiecsjs: expected a snapshot components array')
+  for (const entry of value) {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new EcsError('aiecsjs: expected a snapshot component object')
+    }
+  }
+}
+
 // Resolve every component a snapshot references to a component of this
 // process — before the caller creates or writes anything. Returns snapshot
 // component id → component (null = skipped).
@@ -202,8 +211,13 @@ function resolveComponents(
     }
     resolved.set(entry.id, info)
   }
-  if (!legacy) for (const entry of snapshot.components ?? []) resolve(entry, true)
+  if (!legacy) {
+    const table = snapshot.components ?? []
+    checkComponents(table)
+    for (const entry of table) resolve(entry, true)
+  }
   for (const e of snapshot.entities) {
+    checkComponents(e?.components)
     for (const c of e.components) {
       if (!resolved.has(c.id)) resolve({ id: c.id, key: null, kind: c.kind, fields: null }, legacy)
     }
