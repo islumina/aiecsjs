@@ -1,6 +1,8 @@
 // aiecsjs — public root entry.
 // Re-exports the core API.
 
+import { disposeWorld } from './internal/world.js'
+
 export { VERSION } from './version.js'
 
 // Component lookup and mask-change → reactive-query wiring live in
@@ -66,21 +68,18 @@ export type {
 
 export { Types } from './internal/types.js'
 // --- World ---
-// `disposeWorld` is the new preferred name (added 0.2.0). It is the same
-// function as `destroyWorld`, exported under a name that aligns with the ai*js
-// ecosystem `dispose()` convention (aifsmjs Runtime, aibridgejs Bridge).
-//
-// `destroyWorld` is the original 0.1.x export. It is now deprecated as of 0.2.0
-// and is scheduled for removal in 1.0. New code should import `disposeWorld`.
 export {
   createWorld,
-  destroyWorld,
-  destroyWorld as disposeWorld,
+  disposeWorld,
   getWorldCapacity,
   getWorldSize,
   isWorld,
   resetWorld,
 } from './internal/world.js'
+
+// Defined here rather than in world.ts, so the other entry points do not carry it.
+/** @deprecated Since 0.2.0. Use {@link disposeWorld} instead. Scheduled for removal in 1.0. */
+export const destroyWorld = disposeWorld
 
 // --- Utility ---
 /**

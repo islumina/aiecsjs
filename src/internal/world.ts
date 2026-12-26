@@ -28,7 +28,7 @@ const DEFAULT_MAX_COMPONENTS = 256
 // Shared across every loaded copy of the package (see registry.ts).
 const worldRegistry = shared.worlds
 
-// destroyWorld unregisters a world in the same call that marks it destroyed,
+// disposeWorld unregisters a world in the same call that marks it destroyed,
 // so a registered state is always live. `world?.id` keeps a missing handle on
 // the EcsError path instead of leaking a TypeError.
 export function getWorldState(world: World): WorldState {
@@ -169,9 +169,9 @@ export function makePublicWorld(state: WorldState): World {
 
 /**
  * Unregisters the world and clears its storage and observers. Unknown or already disposed worlds
- * are ignored. Also exported as disposeWorld.
+ * are ignored.
  */
-export function destroyWorld(world: World): void {
+export function disposeWorld(world: World): void {
   const state = worldRegistry.get(world?.id)
   if (!state || state.destroyed) return
   state.destroyed = true
@@ -249,7 +249,7 @@ export function resetWorld(world: World): void {
       storage.aos.fill(undefined as unknown as never)
     }
   }
-  // Clear relation edges, exactly as destroyWorld does. relationStorage is keyed
+  // Clear relation edges, exactly as disposeWorld does. relationStorage is keyed
   // by raw slot index; resetWorld restarts nextFreshIndex=1 and zeroes generations,
   // so recycled slots would otherwise inherit the prior occupant's relation edges
   // and data (C5). Storage is recreated lazily on the next addRelation.

@@ -13,12 +13,13 @@ Current review state after the 2026-12-14 ai*js 0.7.x patch review. Historical f
 | P2 | D01: removal across a reset | Deferred | An `onRemove` handler can reset the world and recreate the same ID with the component. Cancelling the outer removal would preserve the replacement and suppress its trailing query notification. |
 | P2 | D02: removal on a recycled slot | Deferred | While an old component's removal is in flight, its slot/bit guard suppresses a remove on the next generation. Scoping the guard to the entity lifetime would deliver an additional nested removal. |
 | P2 | D03: removal during destroy | Deferred | During `destroyEntity`, an `onRemove` handler that calls `removeComponent` for the same component receives a second removal callback. Coalescing these calls changes notification delivery. |
-| P1 | D04: structural changes in an AoS factory | Deferred | A factory that changes its own entity can lose a nested add or leave a dead ID in a query. Preserving nested changes and cancelling stale adds requires a decision about which add notifications should fire. |
+| P1 | D04: entity destroyed by an AoS factory | Deferred | Since 0.7.3 the add returns silently. Throwing `EcsError` instead would change behaviour. The owner will decide in 0.8. |
 | P2 | D05: disposal during query iteration | Deferred | An active pass can yield more IDs after disposal and throw on the next archetype. Stopping at disposal changes which callbacks run and how a suspended iterator finishes. |
 | P2 | D06: nested query iteration | Deferred | A nested pass can overwrite the outer visit stamps. Moving the current entity to a later matching archetype can then deliver it twice. Enforcing one visit would change callback delivery. |
 | P2 | D07: queries matching an empty entity | Deferred | Creating or destroying a bare entity can leave enter/exit buffers empty for an empty or none-only query. Recording these events changes the stream that consumers drain. |
 | P2 | D08: AoS defaults on restore | Deferred | Restoring a snapshot overlays saved properties on factory defaults, so a deleted default property can return. Exact restoration would also drop defaults added since an older save. |
 | P3 | D09: SoA layout comparison | Deferred | Snapshot field names containing layout delimiters can make different schemas compare equal. A field-by-field check would reject some snapshots accepted today. |
+| P3 | D10: reused ID after an AoS factory | Deferred | If the factory frees its target and the same packed ID is live again, the new entity receives the component. After a `resetWorld` this can be detected by comparing the world epoch, a small patch the owner has to approve. Without a reset it follows from the chosen generation width. |
 
 ## Fixed Summary
 
@@ -33,7 +34,7 @@ Current review state after the 2026-12-14 ai*js 0.7.x patch review. Historical f
 
 - `defineQuery()` rejects non-object descriptors, non-array `all`/`any`/`none` term lists, and sparse array holes with `TypeError`.
 - `defineComponent()` rejects non-object or array `schema` values with `TypeError('aiecsjs: schema must be an object')`.
-- `detachWorld()` delegates directly to `destroyWorld()`, handling nullish world handles idempotently without throwing on `world.id`.
+- `detachWorld()` delegates directly to `disposeWorld()`, handling nullish world handles idempotently without throwing on `world.id`.
 - `onAdd`, `onRemove`, `onSet` and `observe` attach `signal.addEventListener` before adding the observer entry to `state.observers`, so a malformed `options.signal` throws `TypeError` without leaking an observer.
 - `addComponent` records reactive mask changes before firing `onAdd` / query `'add'` observers (matching `removeComponent`), fixing reactive enter/exit ordering on re-entrant removal inside `onAdd`.
 - `defineComponent` rejects non-positive or non-integer tuple vector lengths with `TypeError`.

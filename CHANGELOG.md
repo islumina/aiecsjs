@@ -2,6 +2,17 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
+## [Unreleased]
+
+### Fixed
+
+- Type declarations now mark only `destroyWorld` as deprecated. It remains an alias of `disposeWorld`.
+
+### Documentation
+
+- Clarified what happens when an object component factory destroys its target, including reused IDs and later commands in the same `flush()`.
+- Documented that snapshots leave out relations and their data, and how to rebuild them after a full restore.
+
 ## [0.7.5] - 2026-12-26
 
 ### Changed

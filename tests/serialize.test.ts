@@ -23,6 +23,7 @@ import {
 import { shared } from '../src/internal/registry.js'
 import type { WorldSnapshot } from '../src/internal/types.js'
 import { getWorldState } from '../src/internal/world.js'
+import { addRelation, ChildOf, getRelationTargets } from '../src/relations.js'
 import {
   createDeltaSerializer,
   deserializeWorld,
@@ -50,6 +51,19 @@ describe('serialize', () => {
     addComponent(w, e3, Inventory, { items: ['sword', 'shield'] })
     return { w, e1, e2, e3 }
   }
+
+  it('restores entities without relation edges from JSON and binary snapshots', () => {
+    const { w, e1, e2 } = setupWorld()
+    addRelation(w, e2, ChildOf, e1)
+    expect(getRelationTargets(w, e2, ChildOf)).toEqual([e1])
+
+    for (const restored of [fromJSON(toJSON(w)), deserializeWorld(serializeWorld(w))]) {
+      expect(getWorldSize(restored)).toBe(3)
+      const players = runQuery(restored, defineQuery([Player]))
+      expect(players).toHaveLength(1)
+      expect(getRelationTargets(restored, players[0]!, ChildOf)).toEqual([])
+    }
+  })
 
   it('isolates nested AoS data across two restores and their checkpoint', () => {
     const w = createWorld()

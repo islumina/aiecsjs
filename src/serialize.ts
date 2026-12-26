@@ -17,7 +17,7 @@ import type {
   WorldOptions,
   WorldSnapshot,
 } from './internal/types.js'
-import { createWorld, destroyWorld, getWorldState, getWritableState } from './internal/world.js'
+import { createWorld, disposeWorld, getWorldState, getWritableState } from './internal/world.js'
 import { VERSION } from './version.js'
 
 export type {
@@ -58,7 +58,7 @@ function allowlistOf(components: ComponentLike[] | undefined): Set<number> | nul
 }
 
 /**
- * Serialize a world snapshot to a plain JSON-compatible object (format 2).
+ * Serialise a world snapshot to a plain JSON-compatible object (format 2).
  *
  * `components` lists every component the entities reference with its stable
  * `key` (from `defineComponent(..., { key })`), kind and SoA fields, so a
@@ -73,6 +73,10 @@ function allowlistOf(components: ComponentLike[] | undefined): Set<number> | nul
  * `fromJSON` / `deserializeWorld` re-create entities in snapshot order with
  * fresh ids (generation 0, holes in the slot range closed up), so stale refs
  * deref to null and EntityIds stored inside component data are not remapped.
+ * JSON, binary, delta and worker snapshots omit edges and getRelationData
+ * payloads. Save stable endpoint IDs and edge data in components. After a
+ * full restore, first map saved IDs to restored entity IDs, then call
+ * addRelation for each edge. Delta apply() preserves slots and existing edges.
  */
 export function toJSON(world: World): WorldSnapshot {
   return snapshotWorld(world, null)
@@ -304,7 +308,7 @@ export function fromJSON(snapshot: WorldSnapshot, options?: DeserializeOptions):
       loadComponents(world, createEntity(world), e.components, resolved, allow)
     }
   } catch (error) {
-    destroyWorld(world)
+    disposeWorld(world)
     throw error
   }
   return world

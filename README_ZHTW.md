@@ -71,6 +71,7 @@ const restored = deserializeWorld(bytes); // or fromJSON(toJSON(world))
 - 0.5.x snapshot 預設以 `EcsError` 拒絕；`{ onUnknownVersion: "best-effort" }` 會依 id 載入並檢查 kind。請見 [0.5.x -> 0.6.0 snapshots](docs/MIGRATION_ZHTW.md#05x---060-snapshots)。
 - SoA 欄位中的 `Infinity`、`-Infinity` 與 `NaN` 在兩種 round-trip 都會保留；二進位格式把它們寫成字串 `"Infinity"` / `"-Infinity"` / `"NaN"`。二進位格式中的 AoS 資料是一般 JSON，其中的非有限數會變成 `null`。
 - 還原後的 entity 依 snapshot 順序取得新 id（slot 範圍中的空洞會被補齊），因此存在 component 資料中的 EntityId 不會重新對應。Delta `apply()` 會保留 slot 索引。
+- 任何 snapshot（JSON、二進位、delta、worker）都不會儲存 relation 及其資料。若要還原，請把兩端 entity 各自的固定 id 存進 component。完整還原後，先建立這些 id 與新 entity id 的對照表，再逐一呼叫 `addRelation`。Delta `apply()` 不會更動目標 world 既有的 relation。
 
 ## Relations
 
@@ -88,6 +89,7 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 - `initialCapacity`、`maxEntities`、`indexBits` 或 `generationBits` 不是整數時，`createWorld` 會丟出 `EcsError`。保留選項 `bufferByteOffset` 目前沒有作用。
 - 未知的 component、無效的 component key 或不是函式的 callback（observer handler、`forEachEntity`、`withCommandBuffer`、`pipe` system、AoS factory）都會在該次呼叫做任何變更前丟出 `EcsError`（訊息為 `aiecsjs: ...`）。對已不存在的 entity 呼叫 `addComponent`、`setComponent` 與 `addRelation` 也是如此。若指令在 `flush()` 期間失敗，已套用的變更會保留，該輪剩餘的指令會捨棄。
+- 物件 component 的 factory 不應銷毀 entity 或重設 world。若 factory 銷毀了自己的目標 entity，這次新增會直接略過，不丟出錯誤，也不發出 `onAdd` 或查詢通知；透過 `setComponent` 或 `flush()` 新增時也一樣。同一次 `flush()` 中，之後若還有對該 entity 的新增指令，仍會丟出 `EcsError`。id 重複使用的情況請見 [STABILITY.md](STABILITY.md)。
 - `removeComponent`、`destroyEntity` 與 `removeRelation` 會忽略已不存在的 entity。`refOf` 遇到已不存在的 entity 會丟出 `EntityNotAliveError`。
 - snapshot 驗證失敗時會丟出 `EcsError`。若 `structuredClone` 無法複製 AoS 資料，會丟出 `DataCloneError`。
 - 由 `attachWorld(buffer, { readOnly: true })` 取得的 world 會以 `EcsError` 拒絕所有 mutator：`createEntity`、`destroyEntity`、`addComponent`、`removeComponent`、`setComponent`、`resetWorld`、`addRelation`、`removeRelation` 與 delta `apply()`。
