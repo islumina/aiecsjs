@@ -104,7 +104,7 @@ function registerComponent(
  * so a keyed component survives a different definition order in the loading
  * process. The key must be a non-empty string. Defining the same key again with
  * the same kind and field layout (a module re-run by HMR or an editor reload)
- * returns the existing component; a different layout throws `EcsError`.
+ * reuses the component ID. A different layout throws `EcsError`.
  */
 export function defineComponent<S extends SoASchema>(
   schema: S,
@@ -180,6 +180,12 @@ function hasBit(state: WorldState, idx: number, bit: number): boolean {
   return ((state.entityMask[word] ?? 0) & (1 << (bit & 31))) !== 0
 }
 
+/**
+ * New and recycled slots start with zeroed SoA fields or AoS factory defaults before initial
+ * values are applied. Adding again overwrites only supplied fields without firing onAdd or onSet.
+ * Dead IDs, disposed or read-only worlds, unknown components and nullish factory results throw
+ * EcsError.
+ */
 export function addComponent<C extends ComponentLike>(
   world: World,
   eid: EntityId,
@@ -223,6 +229,11 @@ export function addComponent<C extends ComponentLike>(
   shared.hooks.observerDispatch?.fireAdd(state, eid, bit, prev.mask, newMask)
 }
 
+/**
+ * Ignores dead IDs and absent components. `onRemove` runs before SoA values are zeroed or
+ * the AoS object is released. Disposed or read-only worlds and unknown components on live entities
+ * throw EcsError.
+ */
 export function removeComponent<C extends ComponentLike>(
   world: World,
   eid: EntityId,
@@ -273,6 +284,10 @@ export function removeComponent<C extends ComponentLike>(
   shared.hooks.observerDispatch?.fireRemoveQuery(state, eid, prev.mask, newMask)
 }
 
+/**
+ * Returns false for a dead ID or missing component. Throws EcsError for a disposed world or an
+ * unknown component on a live entity.
+ */
 export function hasComponent<C extends ComponentLike>(
   world: World,
   eid: EntityId,
@@ -286,6 +301,17 @@ export function hasComponent<C extends ComponentLike>(
   return hasBit(state, eid & state.options.indexMask, bit)
 }
 
+/**
+ * Returns the whole SoA columns object, the entity's mutable AoS object or true for a tag.
+ * Dead IDs and absent components yield undefined. A disposed world or an unknown component
+ * on a live entity throws EcsError.
+ *
+ * @example
+ * // Cast the unknown result and use a slot index (default layout).
+ * const pos = getComponent(world, e, Position) as SoAColumns | undefined
+ * const x = pos?.x?.[getEntityIndex(e)]
+ * // For custom layouts, use forEachEntityIndexed to obtain the slot.
+ */
 export function getComponent<C extends ComponentLike>(
   world: World,
   eid: EntityId,
@@ -307,6 +333,10 @@ export function getComponent<C extends ComponentLike>(
   return true // tag
 }
 
+/**
+ * Adds a missing component with onAdd, otherwise patches supplied fields and fires onSet with the
+ * supplied value. Dead IDs, disposed or read-only worlds and unknown components throw EcsError.
+ */
 export function setComponent<C extends ComponentLike, V>(
   world: World,
   eid: EntityId,

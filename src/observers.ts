@@ -23,9 +23,15 @@ export type { ObserverEvent } from './internal/types.js'
  * subscription when fired; the returned unsubscribe is still safe to call.
  */
 export interface ObserverOptions {
+  /** Aborting unsubscribes the handler. An already aborted signal skips registration. */
   signal?: AbortSignal
 }
 
+/**
+ * Calls the handler synchronously with the entity ID after writing initial values for a new
+ * component, skipping updates to existing components. Returns an unsubscribe function.
+ * A disposed world, unknown component or non-function handler throws `EcsError`.
+ */
 export function onAdd(
   world: World,
   component: ComponentLike,
@@ -35,6 +41,11 @@ export function onAdd(
   return registerComponentObserver(world, component, 'add', handler, opts)
 }
 
+/**
+ * Calls the handler synchronously with the entity ID before removal or destruction clears
+ * the data, so `getComponent` can read it. Returns an unsubscribe function.
+ * A disposed world, unknown component or non-function handler throws `EcsError`.
+ */
 export function onRemove(
   world: World,
   component: ComponentLike,
@@ -57,7 +68,7 @@ export function onRemove(
  *
  * @example
  * // ❌ Anti-pattern: no `onSet` callback fires.
- * const col = getComponent(world, eid, Position)   // raw column object
+ * const col = getComponent(world, eid, Position) as { x: Float32Array }
  * col.x[getEntityIndex(eid)] = 5
  *
  * // ✅ Correct: triggers `onSet`.

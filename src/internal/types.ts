@@ -1,8 +1,16 @@
 // Shared type definitions for aiecsjs internals.
 // Public-facing types are re-exported from src/index.ts.
 
+/**
+ * Packed slot and generation, local to a world. Use an EntityRef to detect resets or a different
+ * world.
+ */
 export type EntityId = number & { readonly __brand: 'EntityId' }
 
+/**
+ * Field codes for defineComponent. The suffix gives the bit width for signed integers (i),
+ * unsigned integers (u) and floats (f).
+ */
 export const Types = {
   i8: 'i8',
   u8: 'u8',
@@ -16,6 +24,10 @@ export const Types = {
   bool: 'bool',
 } as const
 
+/**
+ * Selects the column's typed array. The eid and bool codes use Uint32Array and Uint8Array
+ * respectively.
+ */
 export type SoAFieldType =
   | 'i8'
   | 'u8'
@@ -28,26 +40,32 @@ export type SoAFieldType =
   | 'eid'
   | 'bool'
 
+/** A scalar or a pair of field type and positive integer length. Length one behaves as a scalar. */
 export type SoAFieldDecl = SoAFieldType | readonly [SoAFieldType, number]
+/** Each field gets a separate column. Field order matters when reusing a component key. */
 export type SoASchema = Readonly<Record<string, SoAFieldDecl>>
 
+/** A handle for numeric fields stored in per-world typed arrays. */
 export interface SoAComponent<S extends SoASchema = SoASchema> {
   readonly __kind: 'soa'
   readonly __id: number
   readonly __schema: S
 }
 
+/** The factory runs on first attachment and again after removal and reattachment. */
 export interface AoSComponent<T = unknown> {
   readonly __kind: 'aos'
   readonly __id: number
   readonly __factory: () => T
 }
 
+/** Records membership without storing a value. */
 export interface TagComponent {
   readonly __kind: 'tag'
   readonly __id: number
 }
 
+/** A component definition shared across worlds, each with its own storage. */
 export type ComponentLike = SoAComponent<any> | AoSComponent<any> | TagComponent
 
 export type ColumnArray =
@@ -60,10 +78,22 @@ export type ColumnArray =
   | Float32Array
   | Float64Array
 
+/**
+ * Mutable columns shared by all entities with this component in a world. Growth replaces the
+ * arrays in this object, so read them again after capacity changes.
+ */
 export interface SoAColumns {
+  /**
+   * Use the slot index i for scalars. A vector such as `[Types.f32, 3]` occupies three consecutive
+   * elements starting at `i * 3`.
+   */
   [field: string]: ColumnArray
 }
 
+/**
+ * Describes a present component. Check for absence before casting the result of `getComponent`.
+ * Query callbacks receive the entire AoS array instead of a single object.
+ */
 export type ComponentView<C extends ComponentLike> =
   C extends SoAComponent<infer _S>
     ? SoAColumns
@@ -73,6 +103,10 @@ export type ComponentView<C extends ComponentLike> =
         ? boolean
         : never
 
+/**
+ * Omitted fields keep their previous values or defaults. A supplied vector is truncated or padded
+ * with zeros to its declared length.
+ */
 export type ComponentInit<C extends ComponentLike> =
   C extends SoAComponent<infer _S>
     ? Record<string, unknown>
@@ -80,27 +114,61 @@ export type ComponentInit<C extends ComponentLike> =
       ? Partial<T>
       : undefined
 
+/** All three filters apply together. Empty or omitted lists impose no restriction. */
 export interface QueryDescriptor {
+  /**
+   * Require every listed component. These supply the first component arguments in declaration
+   * order.
+   */
   all?: ComponentLike[]
+  /**
+   * Require at least one if non-empty. Views follow `all` in list order. Use `hasComponent`
+   * to check individual membership.
+   */
   any?: ComponentLike[]
+  /** Exclude entities with any listed component. These supply no callback arguments. */
   none?: ComponentLike[]
 }
 
+/** Reusable across worlds. Each world resolves its own masks and holds its own reactive buffers. */
 export interface Query {
+  /** Shared by queries that differ only in component order, which also share reactive events. */
   readonly id: number
+  /** Always empty. The resolved masks are private to each world. */
   readonly mask: ReadonlyArray<number>
 }
 
+/** Snapshot of a group of entities with exactly the same components. */
 export interface Archetype {
+  /** World-local identifier, with zero for the group without components. */
   readonly id: number
+  /** Copy of the component bits in 32-bit words, using this world's registration order. */
   readonly mask: ReadonlyArray<number>
+  /** Row count when queried, possibly zero. */
   readonly size: number
 }
 
+/**
+ * Capacity and bit counts must be integers. Invalid bit widths or a combined width above 32 throw
+ * EcsError.
+ */
 export interface WorldOptions {
+  /**
+   * Allocated slots including reserved slot zero. Defaults to 1024, clamped to 1 through
+   * 2^indexBits.
+   */
   initialCapacity?: number
+  /**
+   * Slot limit including slot zero, default 1,000,000, clamped between initialCapacity and
+   * 2^indexBits. At `maxEntities - 1` live entities, `createEntity` throws `EcsError`.
+   */
   maxEntities?: number
+  /** Low bits used for the slot index, from 1 to 24 (default 24). */
   indexBits?: number
+  /**
+   * Generation width from 0 to 16 bits (default 8). IDs repeat after 2^generationBits slot reuses,
+   * immediately at zero.
+   */
   generationBits?: number
   /**
    * RESERVED / UNIMPLEMENTED (0.x). Setting this has **no effect** today: the
@@ -116,12 +184,20 @@ export interface WorldOptions {
   bufferByteOffset?: number
 }
 
+/**
+ * Handle to registered ECS state. Operations that resolve this state throw EcsError after
+ * disposal.
+ */
 export interface World {
+  /** Registry identifier retained across resets. */
   readonly id: number
+  /** Current allocated slots including slot zero. This grows as needed and survives reset. */
   readonly capacity: number
+  /** Package version at world creation. */
   readonly version: string
 }
 
+/** In a pipe, the returned world feeds the next system with the same context. */
 export type System<W extends World = World, Ctx = unknown> = (world: W, ctx: Ctx) => W
 
 // --- Internal-only types ---
@@ -215,6 +291,7 @@ export interface ReactiveBuffer {
   exited: number[]
 }
 
+/** Query observers report entry, exit or a `setComponent` write to a matching component. */
 export type ObserverEvent = 'add' | 'remove' | 'set'
 
 export interface ObserverEntry {
@@ -238,10 +315,22 @@ export type CommandOp =
   | { kind: 'remove'; eid: EntityId; component: ComponentLike }
   | { kind: 'destroy'; eid: EntityId }
 
+/**
+ * Defers structural changes until `flush`, so iteration can finish before entities move.
+ * If a command throws, prior changes stand and the rest of that round is discarded.
+ * Commands queued during that round remain pending.
+ */
 export interface CommandBuffer {
+  /** Holds `initial` by reference. Adding to a dead entity throws `EcsError` at flush. */
   add<C extends ComponentLike>(eid: EntityId, component: C, initial?: ComponentInit<C>): void
+  /** Queues removal, ignoring dead entities and absent components at flush. */
   remove<C extends ComponentLike>(eid: EntityId, component: C): void
+  /** Runs after all adds and removes in this round, ignoring entities already dead. */
   destroy(eid: EntityId): void
+  /**
+   * Returns a negative placeholder for the entity queued for creation.
+   * Use it only as an entity argument in this buffer until the flush that creates it ends.
+   */
   create(): EntityId
 }
 
@@ -257,21 +346,28 @@ export interface WorldMeta {
   componentSchemas: Array<{ id: number; kind: 'soa' | 'aos' | 'tag'; schema: SoASchema | null }>
 }
 
+/** Send this whole object to a worker for `adoptSnapshot` to rebuild an independent world. */
 export interface TransferableSnapshot {
   // Union, not bare SharedArrayBuffer: in a non-cross-origin-isolated environment
   // `SharedArrayBuffer` is undefined, so transferableSnapshot falls back to a
   // plain ArrayBuffer (worker.ts). Declaring the honest union lets consumers
   // branch on `instanceof SharedArrayBuffer` instead of trusting a type that
   // would otherwise lie. Experimental subpath — the union is allowed to land in 0.x.
+  /** Snapshot bytes in a fresh SharedArrayBuffer when available, otherwise an ArrayBuffer. */
   buffer: SharedArrayBuffer | ArrayBuffer
+  /** Source layout and schemas. `adoptSnapshot` checks the magic number and format version. */
   meta: WorldMeta
 }
 
+/** Filters component data for binary snapshots and deltas without filtering entities. */
 export interface SerializeOptions {
+  /** Defaults to all components. An empty list saves no component data. */
   components?: ComponentLike[]
 }
 
+/** Full snapshot loaders resolve components before applying any filter. */
 export interface DeserializeOptions {
+  /** Local component handles to restore. Defaults to all resolved components. */
   components?: ComponentLike[]
   /**
    * `'throw'` (default) rejects a snapshot whose format version is not 2 —
@@ -281,22 +377,27 @@ export interface DeserializeOptions {
    */
   onUnknownVersion?: 'throw' | 'best-effort'
   /**
-   * `'throw'` (default) rejects a snapshot that references a component this
-   * process has not defined with `EcsError`; `'skip'` drops that component's
-   * data and loads the rest.
+   * Unknown components in format 2 raise `EcsError` by default (`'throw'`).
+   * Use `'skip'` to omit their data. Legacy best-effort loads always skip unknown ids.
    */
   onUnknownComponent?: 'throw' | 'skip'
 }
 
+/** A copy of live entities and their components. Relations are omitted. */
 export interface WorldSnapshot {
   /** Snapshot format; 0.6.0 writes 2. 0.5.x snapshots have no `formatVersion`. */
   formatVersion: 2
+  /** Package version of the source world. */
   version: string
+  /** Allocated slots including slot zero. Full restores clamp this starting capacity. */
   capacity: number
   // Source world layout / limits. Absent in snapshots from older versions, in
   // which case the restored world uses the createWorld defaults.
+  /** Source slot limit including reserved slot zero. */
   maxEntities?: number
+  /** Bits reserved for the slot index in restored ids. */
   indexBits?: number
+  /** Bits reserved for the generation counter, which starts at zero on full restore. */
   generationBits?: number
   /**
    * One entry per component referenced by `entities`: the source process's
@@ -310,6 +411,10 @@ export interface WorldSnapshot {
     kind: 'soa' | 'aos' | 'tag'
     fields: Array<{ name: string; type: SoAFieldType; vectorLen: number }> | null
   }>
+  /**
+   * Live entities in slot order, including those without components. Each `eid` is a raw slot
+   * index. Full restores assign fresh ids without remapping ids inside component data.
+   */
   entities: Array<{
     eid: number
     components: Array<{
@@ -320,12 +425,27 @@ export interface WorldSnapshot {
   }>
 }
 
+/** Tracks changes by slot between captures of one source world. */
 export interface DeltaSerializer {
+  /**
+   * Returns a full binary snapshot first. Later captures include only new slots and slots
+   * whose selected components serialise differently. A disposed source raises `EcsError`.
+   */
   capture(): Uint8Array
+  /**
+   * Adds or updates entities and components at the source slots, skipping invalid or
+   * out-of-range slots. Removals never propagate. Incompatible snapshots and read-only
+   * or disposed targets raise `EcsError`.
+   */
   apply(world: World, delta: Uint8Array): void
+  /** Clears the comparison baseline so the next capture is full. */
   reset(): void
 }
 
+/**
+ * A directed edge type with optional payloads of type `T`. Each world stores its own edges.
+ * Destroying a target drops incoming edges and leaves their sources alive.
+ */
 export interface Relation<T = void> {
   readonly __kind: 'relation'
   readonly __id: number

@@ -1,12 +1,70 @@
 # aiecsjs
+Use this archetype entity component system to simulate game objects. Handle input and rendering yourself.
 
-Archetype ECS with TypedArray SoA components, command buffers, relations, snapshots, and worker helpers.
+Install with `npm install aiecsjs`.
 
-- Start: README.md
-- Stability: STABILITY.md
-- Current backlog: REVIEW.md
-- Machine-readable API: api.json
-- Changelog: CHANGELOG.md
-- Migration and upgrade notes: docs/MIGRATION.md
-- Full generated context: llms-full.txt
-- Rules for AI agents maintaining this repo (repo only, not in the npm package): https://github.com/islumina/aiecsjs/blob/main/AGENTS.md
+## Imports
+No entry point needs an optional peer.
+
+- `aiecsjs` exports createWorld, resetWorld, disposeWorld, createEntity, destroyEntity, entityExists, refOf, deref, Types, defineComponent, defineObjectComponent, defineTag, addComponent, getComponent, hasComponent, setComponent, removeComponent, defineQuery, runQuery, iterQuery, forEachEntityIndexed, enterQuery, exitQuery, pipe and EcsError.
+- `aiecsjs/loop` exports createLoop.
+- `aiecsjs/commands` exports createCommandBuffer, flush and withCommandBuffer.
+- `aiecsjs/observers` exports onAdd, onRemove, onSet and observe.
+- `aiecsjs/serialize` exports toJSON, fromJSON, serializeWorld, deserializeWorld and createDeltaSerializer.
+- `aiecsjs/worker` exports transferableSnapshot, adoptSnapshot, attachWorld and detachWorld.
+- `aiecsjs/relations` exports defineRelation, ChildOf, addRelation, removeRelation, getRelationTargets and getRelationData.
+- `aiecsjs/package.json` provides package metadata.
+
+## Example
+```ts
+import {
+  Types, addComponent, createEntity, createWorld, defineComponent,
+  defineQuery, disposeWorld, forEachEntityIndexed, runQuery
+} from 'aiecsjs'
+import { withCommandBuffer } from 'aiecsjs/commands'
+
+const Shot = defineComponent({ x: Types.f32, speed: Types.f32 })
+const shots = defineQuery([Shot])
+const world = createWorld()
+const shot = createEntity(world)
+addComponent(world, shot, Shot, { x: 795, speed: 180 })
+
+function update(dt: number) {
+  withCommandBuffer(world, commands => {
+    forEachEntityIndexed(world, shots, (id, i, s: { x: Float32Array, speed: Float32Array }) => {
+      const x = s.x[i]
+      const speed = s.speed[i]
+      if (x === undefined || speed === undefined) return
+      const next = x + speed * dt
+      s.x[i] = next
+      if (next >= 800) commands.destroy(id)
+    })
+  })
+}
+
+update(1 / 60)
+update(1 / 60)
+console.log(runQuery(world, shots).length) // 0
+disposeWorld(world)
+```
+
+## Rules
+- Use the packed ID for entity operations and slot i for columns. A vector of length n starts at `i * n`. getEntityIndex assumes 24 index bits.
+- Query callbacks receive views for `all` then `any` in declaration order. `none` adds no arguments. Check each `any` term with hasComponent. Even an absent tag has a true callback argument.
+- getComponent returns undefined for a dead entity or absent component, true for a tag, the live object for an object component or the shared columns for a numeric component. For object components, query callbacks receive the whole array. Growth replaces numeric arrays.
+- In a writable world, addComponent and setComponent throw EcsError for dead IDs. removeComponent and destroyEntity silently ignore them.
+- setComponent adds a missing component and fires onAdd. Only setting an existing component fires onSet. Adding it again patches supplied fields silently. Direct column writes also bypass observers.
+- removeComponent calls onRemove while the value is readable, then clears storage before notifying query observers. Call the function returned by onRemove to unsubscribe.
+- runQuery returns a fresh ID array. Drain each unbounded enterQuery and exitQuery buffer every frame. Iteration drains the whole batch before the first result, even if you break early.
+- Inside withCommandBuffer, queue structural changes on the buffer as you iterate. It flushes on normal return without awaiting promises. Each round creates first, adds and removes in queue order, then destroys. Use commands.create() placeholders only in that buffer for that flush.
+- Store refOf results across frames. refOf throws EntityNotAliveError for a dead ID. In a live world deref returns null for a different world, reset or dead ID. A ref can resolve again after 256 recycles of its slot by default.
+- createLoop starts stopped. fixed and onUpdate use seconds. Updates precede onRender. Stop the loop before calling disposeWorld to release the world and its observers.
+- adoptSnapshot and attachWorld restore independent copies, even with SharedArrayBuffer. The readOnly option on attachWorld blocks ECS writes but leaves column arrays mutable.
+- Give saved components stable keys. Full restores allocate fresh IDs without remapping IDs inside data. Delta apply() preserves slots within range but does not propagate entity or component removals.
+
+## More
+Find exact signatures and notes beside the code in dist/index.d.ts, dist/loop.d.ts, dist/commands.d.ts, dist/observers.d.ts, dist/serialize.d.ts, dist/worker.d.ts and dist/relations.d.ts. Read README.md for longer explanations.
+
+- [STABILITY.md](https://github.com/islumina/aiecsjs/blob/main/STABILITY.md)
+- [CHANGELOG.md](https://github.com/islumina/aiecsjs/blob/main/CHANGELOG.md)
+- [AGENTS.md](https://github.com/islumina/aiecsjs/blob/main/AGENTS.md) is for maintaining the repository, not for using the package.

@@ -83,6 +83,10 @@ export {
 } from './internal/world.js'
 
 // --- Utility ---
+/**
+ * Tests whether SharedArrayBuffer is defined at module load. This does not test worker transfer or
+ * isolation policy.
+ */
 export const IS_SAB_SUPPORTED: boolean = typeof SharedArrayBuffer !== 'undefined'
 
 // --- Errors ---

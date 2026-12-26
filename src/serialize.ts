@@ -34,6 +34,11 @@ const FORMAT_VERSION = 2
 type SnapshotComponent = WorldSnapshot['components'][number]
 type SnapshotEntity = WorldSnapshot['entities'][number]
 
+/**
+ * Returns binary snapshot bytes for `deserializeWorld`, preserving non-finite SoA numbers.
+ * AoS values must support structured cloning and JSON encoding.
+ * A disposed world raises `EcsError`.
+ */
 export function serializeWorld(world: World, options?: SerializeOptions): Uint8Array {
   return packBinary(snapshotWorld(world, allowlistOf(options?.components), true))
 }
@@ -380,6 +385,11 @@ interface DeltaState {
   lastSigs: Map<number, string> | null
 }
 
+/**
+ * Binds capture to the source world without taking a snapshot yet.
+ * The same filter applies to `capture` and `apply`. The latter resolves all components
+ * strictly before filtering.
+ */
 export function createDeltaSerializer(world: World, options?: SerializeOptions): DeltaSerializer {
   const state: DeltaState = {
     world,

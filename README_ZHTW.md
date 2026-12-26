@@ -2,7 +2,7 @@
 
 TypeScript-first archetype ECS，提供 TypedArray SoA component、command buffer、relations、serialization，以及 SAB-ready snapshot transport。
 
-> **狀態：0.7.4 - 穩定 1.0 軌道核心。** Root ECS API 穩定；worker transport 仍取決於執行環境。0.7.x 含破壞性變更（Node >=22 下限、`EntityRef.epoch`），請見 [CHANGELOG](CHANGELOG.md)。
+> **狀態：0.7.4 - 穩定 1.0 軌道核心。** Root ECS API 穩定；worker transport 仍取決於執行環境。0.7.x 含破壞性變更（`EntityRef.epoch`），請見 [CHANGELOG](CHANGELOG.md)。
 
 ## 安裝
 
@@ -81,14 +81,17 @@ addRelation(world, child, ChildOf, parent);
 getRelationTargets(world, child, ChildOf); // [parent]
 ```
 
-- `addRelation` 在 source 或 target 已不存在時丟出 `EcsError`，與 `addComponent` 一致。端點可能已過期時，請先用 `entityExists` 檢查。
+- `addRelation` 在 source 或 target 已不存在時丟出 `EcsError`，與 `addComponent` 一致。呼叫 `getRelationTargets` 或 `getRelationData` 前，請先用 `entityExists` 檢查快取的 id，因為兩者讀取的都是目前占用該槽位的 entity 關係。
 - `destroyEntity` 與 `resetWorld` 會移除被刪除 entity 的所有 edge；`removeRelation` 對已不存在的端點不做任何事。
 
 ## 錯誤
 
-- 誤用與不變式違反會在做任何變更前丟出 `EcsError`（訊息為 `aiecsjs: ...`）：非整數的 world 選項、已不存在的 entity、未知的 component、無效的 component key、不是函式的 callback（observer handler、`forEachEntity`、`withCommandBuffer`、`pipe` system、AoS factory），以及 snapshot 錯誤。
+- `initialCapacity`、`maxEntities`、`indexBits` 或 `generationBits` 不是整數時，`createWorld` 會丟出 `EcsError`。保留選項 `bufferByteOffset` 目前沒有作用。
+- 未知的 component、無效的 component key 或不是函式的 callback（observer handler、`forEachEntity`、`withCommandBuffer`、`pipe` system、AoS factory）都會在該次呼叫做任何變更前丟出 `EcsError`（訊息為 `aiecsjs: ...`）。對已不存在的 entity 呼叫 `addComponent`、`setComponent` 與 `addRelation` 也是如此。若指令在 `flush()` 期間失敗，已套用的變更會保留，該輪剩餘的指令會捨棄。
+- `removeComponent`、`destroyEntity` 與 `removeRelation` 會忽略已不存在的 entity。`refOf` 遇到已不存在的 entity 會丟出 `EntityNotAliveError`。
+- snapshot 驗證失敗時會丟出 `EcsError`。若 `structuredClone` 無法複製 AoS 資料，會丟出 `DataCloneError`。
 - 由 `attachWorld(buffer, { readOnly: true })` 取得的 world 會以 `EcsError` 拒絕所有 mutator：`createEntity`、`destroyEntity`、`addComponent`、`removeComponent`、`setComponent`、`resetWorld`、`addRelation`、`removeRelation` 與 delta `apply()`。
-- `defineComponent` 欄位宣告錯誤，以及傳給 query 函式的非 Query 輸入，會丟出 `TypeError`。`createLoop`（`aiecsjs/loop` 沒有錯誤類別）會丟出 `TypeError` / `RangeError`。
+- `defineComponent` 欄位宣告錯誤會丟出 `TypeError`。執行時，query 函式接受 Query 或 component 陣列，其他輸入會丟出 `TypeError`。`createLoop`（`aiecsjs/loop` 沒有錯誤類別）會丟出 `TypeError` / `RangeError`。
 
 ## 注意事項
 
@@ -104,11 +107,10 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 ## AI Context
 
-- 短索引：[`llms.txt`](llms.txt)
+- 給 AI agent 的短指南：[`llms.txt`](llms.txt)
 - 完整生成內容：[`llms-full.txt`](llms-full.txt)
 - 穩定度契約：[`STABILITY.md`](STABILITY.md)
 - 目前 review backlog：[`REVIEW.md`](REVIEW.md)
-- 機器可讀 API：[`api.json`](api.json)
 - 版本紀錄：[`CHANGELOG.md`](CHANGELOG.md)
 
 ## License

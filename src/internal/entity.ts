@@ -31,6 +31,11 @@ export function unpackGen(eid: number, opts: ResolvedWorldOptions): number {
   return (eid >>> opts.indexBits) & opts.generationMask
 }
 
+/**
+ * Returns the packed ID of an empty entity, reusing freed slots before growing storage. Throws
+ * EcsError if the world is disposed or read-only, or all maxEntities minus one usable slots are
+ * occupied.
+ */
 export function createEntity(world: World): EntityId {
   const state = getWorldState(world)
   if (state.readOnly) {
@@ -114,6 +119,11 @@ export function ensureEntityAtSlot(state: WorldState, idx: number): EntityId {
   return placeEntity(state, idx)
 }
 
+/**
+ * Notifies removal observers before clearing edges and components, then advances the generation
+ * and frees the slot. Dead IDs and repeated calls during destruction are ignored. Throws EcsError
+ * for disposed or read-only worlds.
+ */
 export function destroyEntity(world: World, eid: EntityId): void {
   const state = getWorldState(world)
   if (state.readOnly) {
@@ -181,6 +191,10 @@ export function destroyEntity(world: World, eid: EntityId): void {
   state.size--
 }
 
+/**
+ * Checks whether this exact packed ID is live in the world, including its generation. Throws
+ * EcsError after disposal.
+ */
 export function entityExists(world: World, eid: EntityId): boolean {
   const state = getWorldState(world)
   return isAliveInternal(state, eid)
@@ -204,7 +218,7 @@ export function isAliveInternal(state: WorldState, eid: number): boolean {
  * Extract the index portion of a packed entity ID.
  *
  * Uses the default 24-bit index layout. If you created the world with a
- * non-default `indexBits`, use `EntityRef` + `deref` instead.
+ * non-default `indexBits`, use the slot passed by `forEachEntityIndexed`.
  */
 export function getEntityIndex(eid: EntityId): number {
   return (eid as number) & DEFAULT_INDEX_MASK
@@ -213,8 +227,8 @@ export function getEntityIndex(eid: EntityId): number {
 /**
  * Extract the generation portion of a packed entity ID.
  *
- * Uses the default 8-bit generation layout. If you created the world with a
- * non-default `generationBits`, use `EntityRef` + `deref` instead.
+ * Reads the top eight bits assuming a 24-bit index. For other layouts,
+ * use `EntityRef` and `deref` to check liveness without unpacking the ID.
  */
 export function getEntityGeneration(eid: EntityId): number {
   return ((eid as number) >>> DEFAULT_INDEX_BITS) & DEFAULT_GENERATION_MASK
@@ -234,6 +248,10 @@ export function packEntity(index: number, generation: number): EntityId {
     0) as EntityId
 }
 
+/**
+ * Rejects non-numbers without consulting the world. For numbers, tests liveness like entityExists
+ * and throws EcsError after disposal.
+ */
 export function isEntity(world: World, x: unknown): x is EntityId {
   if (typeof x !== 'number') return false
   return entityExists(world, x as EntityId)

@@ -2,6 +2,19 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
+## [Unreleased]
+
+### Changed
+
+- `engines.node` is now `>=18.0.0` (was `>=22.0.0`). The shipped code runs on Node 18 and 20; only the build and test tools need Node 22. With the old range, `npm install aiecsjs` on Node 18 or 20 installed 0.6.0 without a warning. CI now loads every entry point on Node 18 and 20.
+
+### Documentation
+
+- Docs: Corrected snapshot checks and errors, world options, dead entity handling, query inputs, relation reads and command buffer behaviour.
+- Every public export now has a comment in the type declarations: units, defaults, return values for missing input, errors and the order of callbacks.
+- `llms.txt` is a short guide with imports, an example and the rules that signatures do not show. `llms-full.txt` no longer repeats the changelog and the contributor rules.
+- Removed `api.json`. It was written by hand, described 0.7.1 and was not listed in `exports`. The type declarations carry the same facts.
+
 ## [0.7.4] - 2026-12-25
 
 ### Fixed
