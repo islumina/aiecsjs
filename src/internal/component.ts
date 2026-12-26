@@ -382,7 +382,7 @@ function writeInitial(
       if (!col) continue
       const val = obj[f.name]
       if (f.vectorLen === 1) {
-        col[idx] = typeof val === 'boolean' ? (val ? 1 : 0) : Number(val)
+        col[idx] = Number(val)
       } else if (Array.isArray(val) || ArrayBuffer.isView(val)) {
         const base = idx * f.vectorLen
         const arr = val as ArrayLike<number>
