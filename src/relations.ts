@@ -8,6 +8,10 @@ import { getWorldState, getWritableState } from './internal/world.js'
 
 export type { Relation } from './internal/types.js'
 
+/**
+ * Creates a distinct relation allowing multiple targets per source by default.
+ * With `exclusive: true`, adding a different target replaces the previous edge and its data.
+ */
 export function defineRelation<T = void>(options?: { exclusive?: boolean }): Relation<T> {
   const id = ids.relation++
   return {
@@ -21,6 +25,10 @@ export function defineRelation<T = void>(options?: { exclusive?: boolean }): Rel
 // One ChildOf for every loaded copy of the package (see registry.ts), so a
 // hierarchy built through one copy is visible through another.
 shared.childOf ??= defineRelation({ exclusive: true })
+/**
+ * Links a child to at most one parent. Destroying the parent drops the links but leaves
+ * its children alive. To remove a tree, destroy the descendants yourself.
+ */
 export const ChildOf: Relation = shared.childOf
 
 // The relation's storage in this world (undefined until its first edge).
@@ -137,6 +145,10 @@ export function addRelation<T>(
   }
 }
 
+/**
+ * Removes one directed edge and its payload. Missing edges and dead endpoints are ignored.
+ * An invalid relation or a read-only or disposed world raises `EcsError`.
+ */
 export function removeRelation(
   world: World,
   source: EntityId,
@@ -168,6 +180,11 @@ export function removeRelation(
   }
 }
 
+/**
+ * Returns a fresh list of outgoing targets, empty if none, with no reverse lookup.
+ * Check cached source ids with `entityExists` because a recycled slot exposes its new
+ * occupant's edges. An invalid relation or disposed world raises `EcsError`.
+ */
 export function getRelationTargets(
   world: World,
   source: EntityId,

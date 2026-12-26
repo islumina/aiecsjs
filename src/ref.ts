@@ -27,8 +27,14 @@ import { getWorldState } from './internal/world.js'
  * }
  */
 export interface EntityRef<T = unknown> {
+  /** Slot and generation packed using the originating world's bit layout. */
   readonly id: EntityId // packed value (index + generation)
+  /** A different world cannot resolve this reference, even with an identical entity ID. */
   readonly worldId: number // world.id — guards against cross-world deref
+  /**
+   * Starts at zero and records the number of resets at capture. The next reset invalidates the
+   * reference.
+   */
   readonly epoch: number // world reset counter at creation of this ref
   readonly __phantom?: T // phantom type tag; zero runtime size
 }
@@ -73,8 +79,8 @@ export function refOf<T = unknown>(world: World, entity: EntityId): EntityRef<T>
  *
  * Returns null when any of the following hold:
  * 1. `ref.worldId !== state.id` or `ref.epoch !== state.epoch` — different world or reset epoch
- * 2. `getEntityIndex(ref.id) >= state.capacity` — index out-of-bounds
- * 3. `getEntityIndex(ref.id) === 0` — sentinel slot
+ * 2. slot index at or above world capacity — index out-of-bounds
+ * 3. slot index zero — sentinel slot
  * 4. entity is not in any archetype's entityRow (slot released)
  * 5. generation mismatch → ABA: old ref points at recycled slot
  *

@@ -86,8 +86,7 @@
     "README_ZHTW.md",
     "LICENSE",
     "llms.txt",
-    "llms-full.txt",
-    "api.json"
+    "llms-full.txt"
   ],
   "engines": {
     "node": ">=22.0.0"

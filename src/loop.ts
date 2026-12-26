@@ -1,14 +1,25 @@
 // aiecsjs/loop — fixed-timestep accumulator loop.
 
+/** Settings read once by `createLoop` before the first frame is scheduled. */
 export interface LoopOptions {
+  /** Simulation step in seconds. Defaults to 1/60. */
   fixed?: number
+  /**
+   * Defaults to 5. Each frame discards elapsed time beyond `fixed * maxSubSteps` seconds.
+   * A fractional limit can allow one more update than its integer part.
+   */
   maxSubSteps?: number
+  /** Runs once per complete step with `dt` equal to `fixed` in seconds. */
   onUpdate: (dt: number) => void
+  /** Runs once per frame after updates. `alpha` is the remaining fraction of a step in `[0, 1)`. */
   onRender?: (alpha: number) => void
 }
 
+/** A fixed-step loop starts stopped. Both controls are safe to call repeatedly. */
 export interface Loop {
+  /** Starts a fresh frame clock if stopped, discarding any partial step and time spent paused. */
   start(): void
+  /** Cancels the pending frame. Calling this during an update skips further steps and rendering. */
   stop(): void
 }
 
@@ -29,7 +40,7 @@ function cancelRaf(handle: number): void {
 
 /**
  * Create a fixed-timestep loop driven by `requestAnimationFrame` (a 16 ms
- * `setTimeout` outside browsers). `onUpdate(fixed)` runs up to `maxSubSteps`
+ * `setTimeout` if unavailable). `onUpdate(fixed)` runs up to `Math.ceil(maxSubSteps)`
  * times per frame; `onRender(alpha)` runs once per frame with the leftover
  * fraction of a step.
  *

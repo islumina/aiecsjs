@@ -2,6 +2,14 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
+## [Unreleased]
+
+### Documentation
+
+- Every public export now has a comment in the type declarations: units, defaults, return values for missing input, errors and the order of callbacks.
+- `llms.txt` is a short guide with imports, an example and the rules that signatures do not show. `llms-full.txt` no longer repeats the changelog and the contributor rules.
+- Removed `api.json`. It was written by hand, described 0.7.1 and was not listed in `exports`. The type declarations carry the same facts.
+
 ## [0.7.4] - 2026-12-25
 
 ### Fixed

@@ -167,6 +167,10 @@ export function makePublicWorld(state: WorldState): World {
   } as World
 }
 
+/**
+ * Unregisters the world and clears its storage and observers. Unknown or already disposed worlds
+ * are ignored. Also exported as disposeWorld.
+ */
 export function destroyWorld(world: World): void {
   const state = worldRegistry.get(world?.id)
   if (!state || state.destroyed) return
@@ -257,10 +261,18 @@ export function resetWorld(world: World): void {
   }
 }
 
+/**
+ * Counts live entities, including those without components. Throws EcsError for an unknown or
+ * disposed world.
+ */
 export function getWorldSize(world: World): number {
   return getWorldState(world).size
 }
 
+/**
+ * Counts allocated slots including unused slots and reserved slot zero. Throws EcsError for an
+ * unknown or disposed world.
+ */
 export function getWorldCapacity(world: World): number {
   return getWorldState(world).capacity
 }
@@ -421,6 +433,10 @@ export function tryGetComponentBit(state: WorldState, info: ComponentInfo): numb
   return state.componentBitFor.get(info.id)
 }
 
+/**
+ * Checks for an object with a registered numeric ID and a string version. Returns false after
+ * disposal.
+ */
 export function isWorld(x: unknown): x is World {
   if (!x || typeof x !== 'object') return false
   const obj = x as { id?: unknown; version?: unknown }

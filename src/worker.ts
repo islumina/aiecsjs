@@ -27,6 +27,10 @@ export type { TransferableSnapshot } from './internal/types.js'
 
 const MAGIC = 0x41494543 // 'AIEC' little-endian as uint32
 
+/**
+ * Copies a binary snapshot for `postMessage`. Later changes to the world do not update
+ * the buffer, even when shared. A disposed world raises `EcsError`.
+ */
 export function transferableSnapshot(world: World): TransferableSnapshot {
   const state = getWorldState(world)
   const bytes = serializeWorld(world)
@@ -85,6 +89,7 @@ export function attachWorld(
   return world
 }
 
+/** Disposes of the local world, leaving the snapshot buffer intact. Repeated calls do nothing. */
 export function detachWorld(world: World): void {
   destroyWorld(world)
 }

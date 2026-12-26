@@ -36,6 +36,10 @@ function descKey(d: QueryDescriptor): string {
   return `A${idList(d.all)}|Y${idList(d.any)}|N${idList(d.none)}`
 }
 
+/**
+ * An array means all listed components are required. The cached query preserves callback argument
+ * order even when another order shares its ID. Invalid term lists throw TypeError.
+ */
 export function defineQuery(arg: ComponentLike[] | QueryDescriptor): Query {
   const desc = (Array.isArray(arg) ? { all: arg } : arg) as QueryDescriptor
   if (
@@ -95,31 +99,18 @@ function isRegistered(state: WorldState, q: QueryInternal): boolean {
 }
 
 /**
- * Reactive "entered" view of `query`: each read drains the entities that began
- * matching since the last read (via `runQuery` / `iterQuery` / `forEachEntity`).
- *
- * **MUST-DRAIN CONTRACT (unbounded buffer).** The enter buffer has **no cap**.
- * Every structural change that makes an entity newly match pushes one id; the
- * buffer only shrinks when you read the reactive view. A view that is created
- * but never read — e.g. a disabled system, or reading only the {@link exitQuery}
- * twin — accumulates one number per event **forever**, an unbounded memory leak
- * at churn rates (e.g. ~1k spawns/frame). Read every enter view you create, once
- * per frame. Dropping ids silently would corrupt enter/exit symmetry, so capping
- * is intentionally not done — draining is the caller's responsibility.
+ * A new view starts empty and does not report existing matches. Component changes that make
+ * entities match queue their IDs without a limit. Drain regularly with runQuery, iterQuery
+ * or either forEach helper, as equivalent views share the same buffer per world.
  */
 export function enterQuery(query: Query): Query {
   return reactiveVariant(query, 'enter')
 }
 
 /**
- * Reactive "exited" view of `query`: each read drains the entities that stopped
- * matching since the last read (via `runQuery` / `iterQuery` / `forEachEntity`).
- *
- * **MUST-DRAIN CONTRACT (unbounded buffer).** The exit buffer has **no cap** —
- * same discipline as {@link enterQuery}. An unread exit view accumulates one id
- * per matching structural change (including every `destroyEntity` of a matching
- * entity) without bound. Read every exit view you create, once per frame. Capping
- * is intentionally not done because dropping ids would break enter/exit symmetry.
+ * Queues IDs when component changes end a match, including destruction when the empty mask
+ * no longer matches. Destroying a bare entity records no event. Drain the unbounded buffer
+ * regularly as for enterQuery.
  */
 export function exitQuery(query: Query): Query {
   return reactiveVariant(query, 'exit')
@@ -257,6 +248,10 @@ function getQueryArchetypes(state: WorldState, q: QueryInternal): number[] {
   return list
 }
 
+/**
+ * Returns snapshots of matching groups, including empty ones, without draining reactive events. A
+ * disposed world throws EcsError and an invalid query throws TypeError.
+ */
 export function queryArchetypes(world: World, query: Query): readonly Archetype[] {
   const state = getWorldState(world)
   const q = asQueryInternal(query)
@@ -279,6 +274,11 @@ function drainReactive(state: WorldState, q: QueryInternal): EntityId[] {
   return (q.reactiveKind === 'enter' ? buf.entered : buf.exited).splice(0) as EntityId[]
 }
 
+/**
+ * Returns a fresh array of matching IDs in archetype and row order. Reactive queries drain queued
+ * IDs in event order, even if now dead. A disposed world throws EcsError and an invalid query
+ * throws TypeError.
+ */
 export function runQuery(world: World, query: Query): readonly EntityId[] {
   const state = getWorldState(world)
   const q = asQueryInternal(query)
@@ -294,6 +294,11 @@ export function runQuery(world: World, query: Query): readonly EntityId[] {
   return out
 }
 
+/**
+ * Walks live rows lazily, so structural changes can affect subsequent results. The first advance
+ * drains all reactive IDs even if iteration stops early. It throws EcsError for a disposed world
+ * or TypeError for an invalid query.
+ */
 export function* iterQuery(world: World, query: Query): IterableIterator<EntityId> {
   const state = getWorldState(world)
   const q = asQueryInternal(query)
@@ -311,18 +316,9 @@ export function* iterQuery(world: World, query: Query): IterableIterator<EntityI
 }
 
 /**
- * Iterate every entity matching `query`, invoking `fn(e, ...cols)` once per row
- * with the packed {@link EntityId} and the query's SoA column views.
- *
- * **Caution — `e` is a packed EntityId, not a column subscript.** It carries the
- * generation in its high bits, so indexing a column view with it directly
- * (`pos.x[e]`) reads out of bounds once a slot has been recycled. Use `e` only
- * for identity operations (`destroyEntity` / `hasComponent` / `refOf`). To index
- * columns safely, prefer {@link forEachEntityIndexed} — which yields the masked
- * slot index `i` alongside `e` — or mask it yourself with {@link getEntityIndex}.
- *
- * @see {@link forEachEntityIndexed} — same iteration plus the safe column index `i`.
- * @see {@link getEntityIndex} — mask a packed EntityId to its raw slot index.
+ * Calls `fn(e, ...views)` with the packed ID, then `all` and `any` views in declaration order.
+ * Views are whole SoA columns, slot-indexed AoS arrays or `true` for tags, even for missing
+ * `any` terms, so check `hasComponent`. Use `forEachEntityIndexed` for the slot after reuse.
  */
 export function forEachEntity(
   world: World,
@@ -333,19 +329,9 @@ export function forEachEntity(
 }
 
 /**
- * Like {@link forEachEntity}, but yields the masked column index `i` alongside
- * the packed `EntityId`. The callback signature is `(e, i, ...cols)`:
- *
- *   - `e` — the packed EntityId (carries the generation in its high bits). Use
- *     it for in-loop `destroyEntity` / `hasComponent` / `refOf`, exactly as with
- *     `forEachEntity`.
- *   - `i` — `e & indexMask`, the raw slot index. This is the **correct subscript**
- *     for SoA column views (`pos.x[i]`), and stays correct after a slot is
- *     recycled — where indexing with the packed `e` would read out of bounds.
- *   - `...cols` — the same column views `forEachEntity` passes.
- *
- * This closes the packed-EntityId footgun (A1): callers no longer need to call
- * `getEntityIndex(e)` (or hand-mask) themselves to index columns safely.
+ * Calls `fn(e, i, ...views)` with the packed ID and slot, then `all` and `any` views in order.
+ * Use `columns.x[i]` for scalars, `objects[i]` for AoS and `hasComponent` for optional tags
+ * passed as `true`. A vector of length n starts at `i * n`.
  */
 export function forEachEntityIndexed(
   world: World,

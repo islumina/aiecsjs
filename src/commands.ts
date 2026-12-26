@@ -16,6 +16,7 @@ import { getWorldState } from './internal/world.js'
 
 export type { CommandBuffer } from './internal/types.js'
 
+/** Returns an empty, reusable queue bound to this world. A disposed world throws `EcsError`. */
 export function createCommandBuffer(world: World): CommandBuffer {
   const state = getWorldState(world)
   const buf: CommandBufferState = {
@@ -33,6 +34,11 @@ export function createCommandBuffer(world: World): CommandBuffer {
 // (duplicate entities) or the already-applied prefix. Ops queued on this buffer
 // while a round runs (e.g. from onAdd / onRemove handlers) form the next round
 // of the same flush, so their creates are resolved before their add/remove.
+/**
+ * Each round creates entities first, applies adds and removes in queue order, then destroys.
+ * Nested flushes of this buffer do nothing and new commands run in the next round of this flush.
+ * Unknown buffers, disposed worlds and unresolved placeholders throw `EcsError`.
+ */
 export function flush(cb: CommandBuffer): void {
   const state = stateOf(cb)
   if (state.flushing) return
@@ -96,6 +102,11 @@ export function flush(cb: CommandBuffer): void {
   }
 }
 
+/**
+ * Calls `fn` with a fresh buffer, flushes synchronously on return and passes back its result
+ * without awaiting promises. If `fn` throws, the error propagates without an automatic flush.
+ * A non-function callback or a disposed world throws `EcsError`.
+ */
 export function withCommandBuffer<R>(world: World, fn: (cb: CommandBuffer) => R): R {
   if (typeof fn !== 'function') throw new EcsError('aiecsjs: fn must be a function')
   const cb = createCommandBuffer(world)
