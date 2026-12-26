@@ -10,6 +10,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ### Documentation
 
+- Docs: Corrected snapshot checks and errors, world options, dead entity handling, query inputs, relation reads and command buffer behaviour.
 - Every public export now has a comment in the type declarations: units, defaults, return values for missing input, errors and the order of callbacks.
 - `llms.txt` is a short guide with imports, an example and the rules that signatures do not show. `llms-full.txt` no longer repeats the changelog and the contributor rules.
 - Removed `api.json`. It was written by hand, described 0.7.1 and was not listed in `exports`. The type declarations carry the same facts.

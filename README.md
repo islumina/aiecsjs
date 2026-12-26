@@ -81,14 +81,17 @@ addRelation(world, child, ChildOf, parent);
 getRelationTargets(world, child, ChildOf); // [parent]
 ```
 
-- `addRelation` throws `EcsError` for a dead source or target, mirroring `addComponent`. Check `entityExists` first when an endpoint may be stale.
+- `addRelation` throws `EcsError` for a dead source or target, mirroring `addComponent`. Check cached ids with `entityExists` before calling `getRelationTargets` or `getRelationData`, since both read the slot's current occupant.
 - `destroyEntity` and `resetWorld` drop every edge of the entities they remove; `removeRelation` is a no-op for dead endpoints.
 
 ## Errors
 
-- Misuse and invariant failures throw `EcsError` (message `aiecsjs: ...`) before any change is made: non-integer world options, dead entities, unknown components, invalid component keys, non-function callbacks (observer handlers, `forEachEntity`, `withCommandBuffer`, `pipe` systems, AoS factories) and snapshot errors.
+- `createWorld` throws `EcsError` for a non-integer `initialCapacity`, `maxEntities`, `indexBits` or `generationBits`. The reserved `bufferByteOffset` option has no effect.
+- Unknown components, invalid component keys and non-function callbacks (observer handlers, `forEachEntity`, `withCommandBuffer`, `pipe` systems and AoS factories) throw `EcsError` (message `aiecsjs: ...`) before the call changes anything. So do `addComponent`, `setComponent` and `addRelation` on a dead entity. If a command fails during `flush()`, earlier changes stand and the rest of that round is dropped.
+- `removeComponent`, `destroyEntity` and `removeRelation` ignore dead entities. `refOf` throws `EntityNotAliveError` for a dead entity.
+- Snapshot validation errors throw `EcsError`. AoS data that `structuredClone` cannot copy throws `DataCloneError`.
 - A world from `attachWorld(buffer, { readOnly: true })` rejects every mutator with `EcsError`: `createEntity`, `destroyEntity`, `addComponent`, `removeComponent`, `setComponent`, `resetWorld`, `addRelation`, `removeRelation` and delta `apply()`.
-- `defineComponent` field-declaration errors and non-Query input to query functions throw `TypeError`. `createLoop` (`aiecsjs/loop` has no error class) throws `TypeError` / `RangeError`.
+- `defineComponent` field-declaration errors throw `TypeError`. At runtime, query functions accept a Query or a component array and throw `TypeError` for other inputs. `createLoop` (`aiecsjs/loop` has no error class) throws `TypeError` / `RangeError`.
 
 ## Sharp Edges
 
