@@ -226,9 +226,11 @@ export function resetWorld(world: World): void {
   state.size = 0
   state.nextFreshIndex = 1
   state.freeList = []
-  // Abort any destroyEntity in flight (a teardown handler called resetWorld):
-  // the outer call sees its eid gone from this set and skips its own teardown.
+  // Abort any destroyEntity or removeComponent in flight (a teardown handler
+  // called resetWorld): the outer call sees its entry gone from the set and
+  // skips the rest of its own teardown.
   state.destroying.clear()
+  state.removing.clear()
   state.epoch++
   state.generations.fill(0)
   state.entityArchetype.fill(0)

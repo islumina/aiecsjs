@@ -56,7 +56,7 @@ disposeWorld(world)
 - setComponent adds a missing component and fires onAdd. Only setting an existing component fires onSet. Adding it again patches supplied fields silently. Direct column writes also bypass observers.
 - removeComponent calls onRemove while the value is readable, then clears storage before notifying query observers. Call the function returned by onRemove to unsubscribe.
 - runQuery returns a fresh ID array. Drain each unbounded enterQuery and exitQuery buffer every frame. Iteration drains the whole batch before the first result, even if you break early.
-- Inside withCommandBuffer, queue structural changes on the buffer as you iterate. It flushes on normal return without awaiting promises. Each round creates first, adds and removes in queue order, then destroys. Use commands.create() placeholders only in that buffer for that flush.
+- Inside withCommandBuffer, queue structural changes on the buffer as you iterate. It flushes on normal return without awaiting promises. Each round creates first, adds and removes in queue order, then destroys. Use commands.create() placeholders only in that buffer for that flush. resetWorld cancels commands queued before it.
 - Store refOf results across frames. refOf throws EntityNotAliveError for a dead ID. In a live world deref returns null for a different world, reset or dead ID. A ref can resolve again after 256 recycles of its slot by default.
 - createLoop starts stopped. fixed and onUpdate use seconds. Updates precede onRender. Stop the loop before calling disposeWorld to release the world and its observers.
 - adoptSnapshot and attachWorld restore independent copies, even with SharedArrayBuffer. The readOnly option on attachWorld blocks ECS writes but leaves column arrays mutable.

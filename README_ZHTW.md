@@ -2,7 +2,7 @@
 
 TypeScript-first archetype ECS，提供 TypedArray SoA component、command buffer、relations、serialization，以及 SAB-ready snapshot transport。
 
-> **狀態：0.7.5 - 穩定 1.0 軌道核心。** Root ECS API 穩定；worker transport 仍取決於執行環境。0.7.x 含破壞性變更（`EntityRef.epoch`），請見 [CHANGELOG](CHANGELOG.md)。
+> **狀態：0.8.0 - 穩定 1.0 軌道核心。** Root ECS API 穩定；worker transport 仍取決於執行環境。0.8.0 調整了 `resetWorld` 之後未完成動作的行為，請見 [CHANGELOG](CHANGELOG.md)。
 
 ## 安裝
 
@@ -89,7 +89,7 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 - `initialCapacity`、`maxEntities`、`indexBits` 或 `generationBits` 不是整數時，`createWorld` 會丟出 `EcsError`。保留選項 `bufferByteOffset` 目前沒有作用。
 - 未知的 component、無效的 component key 或不是函式的 callback（observer handler、`forEachEntity`、`withCommandBuffer`、`pipe` system、AoS factory）都會在該次呼叫做任何變更前丟出 `EcsError`（訊息為 `aiecsjs: ...`）。對已不存在的 entity 呼叫 `addComponent`、`setComponent` 與 `addRelation` 也是如此。若指令在 `flush()` 期間失敗，已套用的變更會保留，該輪剩餘的指令會捨棄。
-- 物件 component 的 factory 不應銷毀 entity 或重設 world。若 factory 銷毀了自己的目標 entity，這次新增會直接略過，不丟出錯誤，也不發出 `onAdd` 或查詢通知；透過 `setComponent` 或 `flush()` 新增時也一樣。同一次 `flush()` 中，之後若還有對該 entity 的新增指令，仍會丟出 `EcsError`。id 重複使用的情況請見 [STABILITY.md](STABILITY.md)。
+- 物件 component 的 factory 不應銷毀 entity 或重設 world。若 factory 重設 world 或回傳時目標 entity 已不存在，這次新增會直接略過，不丟出錯誤，也不發出 `onAdd` 或查詢通知。透過 `setComponent` 或 `flush()` 新增時也一樣。重設後即使新 entity 沿用相同的 id，也不會收到這次新增的 component。若未重設 world，同一次 `flush()` 中，後續新增指令執行時若該 id 已不存在，仍會丟出 `EcsError`。未重設時重複使用 id 的情況請見 [STABILITY.md](STABILITY.md)。
 - `removeComponent`、`destroyEntity` 與 `removeRelation` 會忽略已不存在的 entity。`refOf` 遇到已不存在的 entity 會丟出 `EntityNotAliveError`。
 - snapshot 驗證失敗時會丟出 `EcsError`。若 `structuredClone` 無法複製 AoS 資料，會丟出 `DataCloneError`。
 - 由 `attachWorld(buffer, { readOnly: true })` 取得的 world 會以 `EcsError` 拒絕所有 mutator：`createEntity`、`destroyEntity`、`addComponent`、`removeComponent`、`setComponent`、`resetWorld`、`addRelation`、`removeRelation` 與 delta `apply()`。
@@ -97,6 +97,7 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 ## 注意事項
 
+- `resetWorld` 會取消尚未完成的動作。`flush()` 會略過重設前排入的指令；若 handler 在 `removeComponent` 或 `destroyEntity` 途中重設 world，該次呼叫會就此停止。沿用相同 id 的新 entity 不受影響。
 - `resetWorld` 會讓既有的 entity ref 失效，即使新 entity 的 id 相同也一樣。在同一個 epoch 內，同一個 slot 每回收 `2^generationBits` 次（預設 256 次），generation 就會回繞，舊 ref 可能再次指向有效的 entity。若持有 ref 期間 slot 可能回收這麼多次，可透過 `createWorld({ indexBits, generationBits })` 調高 `generationBits`，並維持 `indexBits + generationBits <= 32`。
 
 - Query loop 期間可以 structural mutation，但在 system 內 add/remove/destroy entity 時建議用 `withCommandBuffer()`。

@@ -303,22 +303,25 @@ export interface ObserverEntry {
 }
 
 export interface CommandBufferState {
-  worldId: number
+  world: WorldState
   ops: CommandOp[]
   nextPlaceholder: number
   flushing: boolean
 }
 
-export type CommandOp =
+// `epoch` is the world's reset counter when the command was queued.
+export type CommandOp = { epoch: number } & (
   | { kind: 'create'; placeholder: number }
   | { kind: 'add'; eid: EntityId; component: ComponentLike; initial?: unknown }
   | { kind: 'remove'; eid: EntityId; component: ComponentLike }
   | { kind: 'destroy'; eid: EntityId }
+)
 
 /**
  * Defers structural changes until `flush`, so iteration can finish before entities move.
  * If a command throws, prior changes stand and the rest of that round is discarded.
  * Commands queued during that round remain pending.
+ * `resetWorld` cancels every command queued before it, because entity IDs are reused.
  */
 export interface CommandBuffer {
   /** Holds `initial` by reference. Adding to a dead entity throws `EcsError` at flush. */

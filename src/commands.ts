@@ -20,7 +20,7 @@ export type { CommandBuffer } from './internal/types.js'
 export function createCommandBuffer(world: World): CommandBuffer {
   const state = getWorldState(world)
   const buf: CommandBufferState = {
-    worldId: state.id,
+    world: state,
     ops: [],
     nextPlaceholder: -1,
     flushing: false,
@@ -37,6 +37,8 @@ export function createCommandBuffer(world: World): CommandBuffer {
 /**
  * Each round creates entities first, applies adds and removes in queue order, then destroys.
  * Nested flushes of this buffer do nothing and new commands run in the next round of this flush.
+ * Commands queued before a `resetWorld` are skipped, also when the reset happens during the flush.
+ * A placeholder created before the reset no longer resolves.
  * Unknown buffers, disposed worlds and unresolved placeholders throw `EcsError`.
  */
 export function flush(cb: CommandBuffer): void {
@@ -46,8 +48,8 @@ export function flush(cb: CommandBuffer): void {
   try {
     // Every op resolves the world by id; resolving it up front makes a flush
     // on a disposed world throw EcsError even when the queue is empty.
-    const world = { id: state.worldId } as World
-    getWorldState(world)
+    const world = { id: state.world.id } as World
+    let { epoch } = getWorldState(world)
     // Flush-wide: placeholders keep counting down across rounds, so an id
     // minted mid-flush never collides with one from an earlier round.
     const placeholders = new Map<number, EntityId>()
@@ -63,7 +65,11 @@ export function flush(cb: CommandBuffer): void {
     }
 
     while (state.ops.length > 0) {
-      const ops = state.ops
+      // resetWorld reuses packed ids, so an op or placeholder from before a
+      // reset could hit a replacement entity.
+      if (epoch !== state.world.epoch) placeholders.clear()
+      epoch = state.world.epoch // the round stops if this changes
+      const ops = state.ops.filter((op) => op.epoch === epoch)
       state.ops = []
 
       // Phase 1: resolve placeholders by creating real entities first
@@ -75,6 +81,7 @@ export function flush(cb: CommandBuffer): void {
 
       // Phase 2: add/remove in queue order
       for (const op of ops) {
+        if (epoch !== state.world.epoch) break
         if (op.kind === 'add') {
           addComponent(
             world,
@@ -89,6 +96,7 @@ export function flush(cb: CommandBuffer): void {
 
       // Phase 3: destroy last
       for (const op of ops) {
+        if (epoch !== state.world.epoch) break
         if (op.kind === 'destroy') {
           destroyEntity(world, resolve(op.eid))
         }
@@ -122,17 +130,17 @@ const cbStateMap = new WeakMap<object, CommandBufferState>()
 function makeApi(state: CommandBufferState): CommandBuffer {
   const api: CommandBuffer = {
     add(eid, component, initial) {
-      state.ops.push({ kind: 'add', eid, component, initial })
+      state.ops.push({ kind: 'add', epoch: state.world.epoch, eid, component, initial })
     },
     remove(eid, component) {
-      state.ops.push({ kind: 'remove', eid, component })
+      state.ops.push({ kind: 'remove', epoch: state.world.epoch, eid, component })
     },
     destroy(eid) {
-      state.ops.push({ kind: 'destroy', eid })
+      state.ops.push({ kind: 'destroy', epoch: state.world.epoch, eid })
     },
     create() {
       const ph = state.nextPlaceholder--
-      state.ops.push({ kind: 'create', placeholder: ph })
+      state.ops.push({ kind: 'create', epoch: state.world.epoch, placeholder: ph })
       return ph as EntityId
     },
   }

@@ -20,6 +20,7 @@ import {
   exitQuery,
   forEachEntity,
   getComponent,
+  getEntityIndex,
   hasComponent,
   isWorld,
   iterQuery,
@@ -413,14 +414,17 @@ describe('component.ts: vector fields (vectorLen > 1) and bool field', () => {
     expect(hasComponent(w, e as any, Vec3)).toBe(false)
   })
 
-  it('bool field type: writeInitial with boolean value covers the typeof val === boolean branch', () => {
-    // Types.bool maps to Uint8Array; writing a boolean value triggers the
-    // `typeof val === 'boolean' ? (val ? 1 : 0) : Number(val)` path
+  it('stores true as 1 and false as 0 on repeated adds', () => {
+    // Types.bool maps to Uint8Array; check the stored byte for both boolean values
+    // because component membership alone cannot detect a missed write.
     const Flag = defineComponent({ active: Types.bool })
     const w = createWorld()
     const e = createEntity(w)
-    addComponent(w, e, Flag, { active: true as any })
-    addComponent(w, e, Flag, { active: false as any }) // idempotent
+    const index = getEntityIndex(e)
+    addComponent(w, e, Flag, { active: true })
+    expect(getComponent(w, e, Flag)).toHaveProperty(['active', index], 1)
+    addComponent(w, e, Flag, { active: false }) // idempotent
+    expect(getComponent(w, e, Flag)).toHaveProperty(['active', index], 0)
     expect(hasComponent(w, e, Flag)).toBe(true)
   })
 
