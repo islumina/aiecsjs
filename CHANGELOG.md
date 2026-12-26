@@ -6,6 +6,7 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ### Fixed
 
+- An object factory that resets the world and recreates an entity with the same ID no longer transfers the pending add to the replacement. This also covers `setComponent` on a missing component and queued adds in `flush()`.
 - Type declarations now mark only `destroyWorld` as deprecated. It remains an alias of `disposeWorld`.
 
 ### Documentation

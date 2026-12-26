@@ -89,7 +89,7 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 - `initialCapacity`、`maxEntities`、`indexBits` 或 `generationBits` 不是整數時，`createWorld` 會丟出 `EcsError`。保留選項 `bufferByteOffset` 目前沒有作用。
 - 未知的 component、無效的 component key 或不是函式的 callback（observer handler、`forEachEntity`、`withCommandBuffer`、`pipe` system、AoS factory）都會在該次呼叫做任何變更前丟出 `EcsError`（訊息為 `aiecsjs: ...`）。對已不存在的 entity 呼叫 `addComponent`、`setComponent` 與 `addRelation` 也是如此。若指令在 `flush()` 期間失敗，已套用的變更會保留，該輪剩餘的指令會捨棄。
-- 物件 component 的 factory 不應銷毀 entity 或重設 world。若 factory 銷毀了自己的目標 entity，這次新增會直接略過，不丟出錯誤，也不發出 `onAdd` 或查詢通知；透過 `setComponent` 或 `flush()` 新增時也一樣。同一次 `flush()` 中，之後若還有對該 entity 的新增指令，仍會丟出 `EcsError`。id 重複使用的情況請見 [STABILITY.md](STABILITY.md)。
+- 物件 component 的 factory 不應銷毀 entity 或重設 world。若 factory 重設 world 或回傳時目標 entity 已不存在，這次新增會直接略過，不丟出錯誤，也不發出 `onAdd` 或查詢通知。透過 `setComponent` 或 `flush()` 新增時也一樣。重設後即使新 entity 沿用相同的 id，也不會收到這次新增的 component。同一次 `flush()` 中，後續新增指令執行時若該 id 已不存在，仍會丟出 `EcsError`。未重設時重複使用 id 的情況請見 [STABILITY.md](STABILITY.md)。
 - `removeComponent`、`destroyEntity` 與 `removeRelation` 會忽略已不存在的 entity。`refOf` 遇到已不存在的 entity 會丟出 `EntityNotAliveError`。
 - snapshot 驗證失敗時會丟出 `EcsError`。若 `structuredClone` 無法複製 AoS 資料，會丟出 `DataCloneError`。
 - 由 `attachWorld(buffer, { readOnly: true })` 取得的 world 會以 `EcsError` 拒絕所有 mutator：`createEntity`、`destroyEntity`、`addComponent`、`removeComponent`、`setComponent`、`resetWorld`、`addRelation`、`removeRelation` 與 delta `apply()`。

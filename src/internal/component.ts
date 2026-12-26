@@ -185,9 +185,9 @@ function hasBit(state: WorldState, idx: number, bit: number): boolean {
  * values are applied. Adding again overwrites only supplied fields without firing onAdd or onSet.
  * An ID already dead on entry, a disposed or read-only world, an unknown component or a nullish
  * factory result throws EcsError. An AoS factory should not destroy entities or reset the world.
- * If it destroys the target, the add is skipped silently, without onAdd or query notifications,
- * also via setComponent or flush(). If the same ID is live again by then, the new entity receives
- * the component.
+ * A reset or a dead target silently cancels the add without onAdd or query notifications,
+ * also via setComponent or flush(). Reusing the same ID without a reset still transfers the add
+ * to the new entity.
  */
 export function addComponent<C extends ComponentLike>(
   world: World,
@@ -208,19 +208,20 @@ export function addComponent<C extends ComponentLike>(
   // Build the AoS instance before the structural change, so a factory that
   // throws or returns nothing leaves the entity untouched.
   if (!present && info.kind === 'aos') {
+    const epoch = state.epoch
     // defineObjectComponent always stores a factory for an AoS component.
     const inst = info.factory!()
     // A nullish factory result is rejected: the slot would read as absent
     // and a later write of initial data would crash.
     if (inst == null) throw new EcsError('aiecsjs: factory result must not be null or undefined')
     // The factory may have recycled the slot, added this component or moved
-    // the entity. Check the packed ID and its current component membership.
-    if (!isAliveInternal(state, eid)) return
+    // the entity. A reset can reuse the packed ID in a new epoch.
+    if (epoch !== state.epoch || !isAliveInternal(state, eid)) return
     present = hasBit(state, idx, bit)
     if (!present) state.componentStorageByBit[bit]!.aos![idx] = inst
   }
   if (present) {
-    if (initial !== undefined) writeInitial(state, idx, info, bit, initial)
+    writeInitial(state, idx, info, bit, initial)
     return
   }
   const prev = state.archetypes[state.entityArchetype[idx]!]!

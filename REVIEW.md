@@ -19,7 +19,7 @@ Current review state after the 2026-12-14 ai*js 0.7.x patch review. Historical f
 | P2 | D07: queries matching an empty entity | Deferred | Creating or destroying a bare entity can leave enter/exit buffers empty for an empty or none-only query. Recording these events changes the stream that consumers drain. |
 | P2 | D08: AoS defaults on restore | Deferred | Restoring a snapshot overlays saved properties on factory defaults, so a deleted default property can return. Exact restoration would also drop defaults added since an older save. |
 | P3 | D09: SoA layout comparison | Deferred | Snapshot field names containing layout delimiters can make different schemas compare equal. A field-by-field check would reject some snapshots accepted today. |
-| P3 | D10: reused ID after an AoS factory | Deferred | If the factory frees its target and the same packed ID is live again, the new entity receives the component. After a `resetWorld` this can be detected by comparing the world epoch, a small patch the owner has to approve. Without a reset it follows from the chosen generation width. |
+| P3 | D10: reused ID after an AoS factory | Fixed | A world reset during the factory cancels the pending add even when the same packed ID is live again. Reuse within one epoch still follows the chosen generation width. |
 
 ## Fixed Summary
 
