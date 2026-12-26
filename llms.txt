@@ -1,6 +1,8 @@
 # aiecsjs
 Use this archetype entity component system to simulate game objects. Handle input and rendering yourself.
 
+Install with `npm install aiecsjs@latest`. Without `@latest`, npm on Node 20 or older silently installs the older 0.6.0.
+
 ## Imports
 No entry point needs an optional peer.
 
