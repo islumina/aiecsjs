@@ -2,6 +2,12 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
+## [Unreleased]
+
+### Fixed
+
+- Type declarations now mark only `destroyWorld` as deprecated. It remains an alias of `disposeWorld`.
+
 ## [0.7.5] - 2026-12-26
 
 ### Changed

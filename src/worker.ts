@@ -19,7 +19,7 @@ import type {
   WorldMeta,
   WorldState,
 } from './internal/types.js'
-import { destroyWorld, getWorldState } from './internal/world.js'
+import { disposeWorld, getWorldState } from './internal/world.js'
 import { deserializeWorld, serializeWorld } from './serialize.js'
 import { VERSION } from './version.js'
 
@@ -91,7 +91,7 @@ export function attachWorld(
 
 /** Disposes of the local world, leaving the snapshot buffer intact. Repeated calls do nothing. */
 export function detachWorld(world: World): void {
-  destroyWorld(world)
+  disposeWorld(world)
 }
 
 function buildMeta(state: WorldState): WorldMeta {

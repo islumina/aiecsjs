@@ -17,7 +17,7 @@ import type {
   WorldOptions,
   WorldSnapshot,
 } from './internal/types.js'
-import { createWorld, destroyWorld, getWorldState, getWritableState } from './internal/world.js'
+import { createWorld, disposeWorld, getWorldState, getWritableState } from './internal/world.js'
 import { VERSION } from './version.js'
 
 export type {
@@ -304,7 +304,7 @@ export function fromJSON(snapshot: WorldSnapshot, options?: DeserializeOptions):
       loadComponents(world, createEntity(world), e.components, resolved, allow)
     }
   } catch (error) {
-    destroyWorld(world)
+    disposeWorld(world)
     throw error
   }
   return world

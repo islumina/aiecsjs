@@ -145,7 +145,7 @@ export function destroyEntity(world: World, eid: EntityId): void {
   try {
     shared.hooks.destroyObservers?.dispatchDestroyObservers(state, eid)
   } finally {
-    // resetWorld / destroyWorld clear the set, so a missing entry means a
+    // resetWorld / disposeWorld clear the set, so a missing entry means a
     // handler already wiped this entity's slot.
     owned = state.destroying.delete(eid)
   }

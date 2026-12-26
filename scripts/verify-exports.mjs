@@ -8,6 +8,7 @@
 import { access, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -43,6 +44,22 @@ if (failures.length > 0) {
   console.error('verify-exports: missing files declared in package.json#exports:')
   for (const f of failures) console.error(`  - ${f}`)
   process.exit(1)
+}
+
+// Check the symbols editors see after tsup bundles each root declaration.
+for (const { types } of [pkg.exports['.'].import, pkg.exports['.'].require]) {
+  const file = resolve(root, types)
+  const program = ts.createProgram([file], { noLib: true, types: [] })
+  const checker = program.getTypeChecker()
+  const rootSymbol = checker.getSymbolAtLocation(program.getSourceFile(file))
+  const exports = checker.getExportsOfModule(rootSymbol)
+  for (const name of ['destroyWorld', 'disposeWorld']) {
+    const entry = exports.find((symbol) => symbol.name === name)
+    if (!entry) throw new Error(`${types}: missing ${name}`)
+    const symbol = entry.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(entry) : entry
+    const deprecated = [entry, symbol].some((s) => s.getJsDocTags(checker).some((t) => t.name === 'deprecated'))
+    if (deprecated !== (name === 'destroyWorld')) throw new Error(`${types}: wrong @deprecated on ${name}`)
+  }
 }
 
 console.log(
