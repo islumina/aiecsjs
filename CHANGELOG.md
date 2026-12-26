@@ -10,7 +10,8 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ### Documentation
 
-- Clarified when an object component factory cancels an add and how to rebuild relations after loading a snapshot.
+- Clarified what happens when an object component factory destroys its target, including reused IDs and later commands in the same `flush()`.
+- Documented that snapshots leave out relations and their data, and how to rebuild them after a full restore.
 
 ## [0.7.5] - 2026-12-26
 

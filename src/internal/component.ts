@@ -184,9 +184,10 @@ function hasBit(state: WorldState, idx: number, bit: number): boolean {
  * New and recycled slots start with zeroed SoA fields or AoS factory defaults before initial
  * values are applied. Adding again overwrites only supplied fields without firing onAdd or onSet.
  * An ID already dead on entry, a disposed or read-only world, an unknown component or a nullish
- * factory result throws EcsError. If an AoS factory destroys the target and returns a valid object,
- * the add returns silently without attaching the component or sending onAdd or query notifications.
- * This also applies to setComponent for a missing component and to adds during flush().
+ * factory result throws EcsError. An AoS factory should not destroy entities or reset the world.
+ * If it destroys the target, the add is skipped silently, without onAdd or query notifications,
+ * also via setComponent or flush(). If the same ID is live again by then, the new entity receives
+ * the component.
  */
 export function addComponent<C extends ComponentLike>(
   world: World,
@@ -213,7 +214,7 @@ export function addComponent<C extends ComponentLike>(
     // and a later write of initial data would crash.
     if (inst == null) throw new EcsError('aiecsjs: factory result must not be null or undefined')
     // The factory may have recycled the slot, added this component or moved
-    // the entity. Only publish our instance if the original entity still needs it.
+    // the entity. Check the packed ID and its current component membership.
     if (!isAliveInternal(state, eid)) return
     present = hasBit(state, idx, bit)
     if (!present) state.componentStorageByBit[bit]!.aos![idx] = inst

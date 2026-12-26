@@ -73,8 +73,10 @@ function allowlistOf(components: ComponentLike[] | undefined): Set<number> | nul
  * `fromJSON` / `deserializeWorld` re-create entities in snapshot order with
  * fresh ids (generation 0, holes in the slot range closed up), so stale refs
  * deref to null and EntityIds stored inside component data are not remapped.
- * JSON, binary, delta and worker snapshots omit relation edges. Save your own
- * stable endpoint ids in a component and call `addRelation` after loading.
+ * JSON, binary, delta and worker snapshots omit edges and getRelationData
+ * payloads. Save stable endpoint IDs and edge data in components. After a
+ * full restore, first map saved IDs to restored entity IDs, then call
+ * addRelation for each edge. Delta apply() preserves slots and existing edges.
  */
 export function toJSON(world: World): WorldSnapshot {
   return snapshotWorld(world, null)
