@@ -235,7 +235,8 @@ export function addComponent<C extends ComponentLike>(
 
 /**
  * Ignores dead IDs and absent components. `onRemove` runs before SoA values are zeroed or
- * the AoS object is released. Disposed or read-only worlds and unknown components on live entities
+ * the AoS object is released. If `onRemove` resets the world, the removal stops there and leaves
+ * replacement entities alone. Disposed or read-only worlds and unknown components on live entities
  * throw EcsError.
  */
 export function removeComponent<C extends ComponentLike>(
@@ -259,14 +260,17 @@ export function removeComponent<C extends ComponentLike>(
   const key = idx * state.options.maxComponents + bit
   if (state.removing.has(key)) return
   state.removing.add(key)
+  let owned: boolean
   try {
     shared.hooks.observerDispatch?.fireRemove(state, eid, bit)
   } finally {
-    state.removing.delete(key)
+    // resetWorld clears the set, so a missing entry means a handler wiped this
+    // slot and the ID may now belong to a replacement entity.
+    owned = state.removing.delete(key)
   }
   // A handler may have destroyed the entity (destroy already tore the
   // component down) or otherwise dropped the component.
-  if (!isAliveInternal(state, eid)) return
+  if (!owned || !isAliveInternal(state, eid)) return
   if (!hasBit(state, idx, bit)) return
   const prev = state.archetypes[state.entityArchetype[idx]!]!
 

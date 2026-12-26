@@ -89,7 +89,7 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 - `createWorld` throws `EcsError` for a non-integer `initialCapacity`, `maxEntities`, `indexBits` or `generationBits`. The reserved `bufferByteOffset` option has no effect.
 - Unknown components, invalid component keys and non-function callbacks (observer handlers, `forEachEntity`, `withCommandBuffer`, `pipe` systems and AoS factories) throw `EcsError` (message `aiecsjs: ...`) before the call changes anything. So do `addComponent`, `setComponent` and `addRelation` on a dead entity. If a command fails during `flush()`, earlier changes stand and the rest of that round is dropped.
-- An object component factory should not destroy entities or reset the world. If it resets the world or leaves its target dead, the add is skipped silently, without `onAdd` or query notifications, also via `setComponent` or `flush()`. A reset cancels the add even if a replacement already has the same id. A later add in the same `flush()` still throws if the id is dead. See [STABILITY.md](STABILITY.md) for id reuse without a reset.
+- An object component factory should not destroy entities or reset the world. If it resets the world or leaves its target dead, the add is skipped silently, without `onAdd` or query notifications, also via `setComponent` or `flush()`. A reset cancels the add even if a replacement already has the same id. Without a reset, a later add in the same `flush()` still throws if the id is dead. See [STABILITY.md](STABILITY.md) for id reuse without a reset.
 - `removeComponent`, `destroyEntity` and `removeRelation` ignore dead entities. `refOf` throws `EntityNotAliveError` for a dead entity.
 - Snapshot validation errors throw `EcsError`. AoS data that `structuredClone` cannot copy throws `DataCloneError`.
 - A world from `attachWorld(buffer, { readOnly: true })` rejects every mutator with `EcsError`: `createEntity`, `destroyEntity`, `addComponent`, `removeComponent`, `setComponent`, `resetWorld`, `addRelation`, `removeRelation` and delta `apply()`.
@@ -97,9 +97,10 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 ## Sharp Edges
 
+- `resetWorld` cancels pending work. `flush()` skips commands queued before the reset, and a `removeComponent` or `destroyEntity` whose handler resets the world stops there. New entities that reuse the ids are untouched.
 - `resetWorld` invalidates existing entity refs, even when a replacement has the same packed id. Within one epoch, a slot's generation wraps after `2^generationBits` recycles (256 by default), so a very old ref can resolve again. If refs span that many recycles, increase `generationBits` via `createWorld({ indexBits, generationBits })`, keeping `indexBits + generationBits <= 32`.
 
-- Structural mutation during a query loop is allowed by the library, but app systems should prefer `withCommandBuffer()` when adding/removing/destroying entities from inside iteration.
+- Structural mutation during a query loop is allowed by the library, but app systems should prefer `withCommandBuffer()` when adding/removing/destroying entities from inside iteration. With nested loops over overlapping queries, a direct change can make the outer loop visit an entity twice.
 - Reactive query buffers are unbounded until drained. Poll and clear them every frame or event tick.
 - Queries are cached process-wide, and a structural change visits every reactive (enter/exit) source query that references the changed component, whichever world registered it.
 - Exclusive relation cleanup is `O(incoming)` on destroy for the exclusive-slot reverse index, but every destroy also walks all relation `data` payload sources and all `outgoing` (non-exclusive) edge lists — cost is `O(incoming + data sources + outgoing sources)` across all relations, even for entities with no relations at all.

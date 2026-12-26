@@ -4,6 +4,13 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 ## [Unreleased]
 
+`resetWorld` reuses entity IDs. Work left over from before a reset no longer reaches the new entities.
+
+### Changed
+
+- `flush()` skips commands queued before a `resetWorld`, including creates, when the reset happens before or during the flush. They used to run on the new entities with the same IDs and could destroy them. Commands queued after the reset still run. Using a placeholder created before the reset throws `EcsError`.
+- If an `onRemove` handler resets the world, `removeComponent` stops there. It used to strip the component from a new entity with the same ID and report that entity as leaving its queries.
+
 ### Fixed
 
 - An object factory that resets the world and recreates an entity with the same ID no longer transfers the pending add to the replacement. This also covers `setComponent` on a missing component and queued adds in `flush()`.
