@@ -2,7 +2,7 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-26
 
 `resetWorld` reuses entity IDs. Work left over from before a reset no longer reaches the new entities.
 

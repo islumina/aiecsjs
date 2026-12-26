@@ -2,7 +2,7 @@
 
 TypeScript-first archetype ECS with TypedArray SoA components, command buffers, relations, serialization, and SAB-ready snapshot transport.
 
-> **Status: 0.7.5 - stable 1.0-track core.** Root ECS APIs are stable; worker transport remains adapter-shaped and environment-dependent. 0.7.x has breaking changes (`EntityRef.epoch`): see the [CHANGELOG](CHANGELOG.md).
+> **Status: 0.8.0 - stable 1.0-track core.** Root ECS APIs are stable; worker transport remains adapter-shaped and environment-dependent. 0.8.0 changes what happens to pending work after `resetWorld`: see the [CHANGELOG](CHANGELOG.md).
 
 ## Install
 
