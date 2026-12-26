@@ -58,7 +58,7 @@ function allowlistOf(components: ComponentLike[] | undefined): Set<number> | nul
 }
 
 /**
- * Serialize a world snapshot to a plain JSON-compatible object (format 2).
+ * Serialise a world snapshot to a plain JSON-compatible object (format 2).
  *
  * `components` lists every component the entities reference with its stable
  * `key` (from `defineComponent(..., { key })`), kind and SoA fields, so a
@@ -73,6 +73,8 @@ function allowlistOf(components: ComponentLike[] | undefined): Set<number> | nul
  * `fromJSON` / `deserializeWorld` re-create entities in snapshot order with
  * fresh ids (generation 0, holes in the slot range closed up), so stale refs
  * deref to null and EntityIds stored inside component data are not remapped.
+ * JSON, binary, delta and worker snapshots omit relation edges. Save your own
+ * stable endpoint ids in a component and call `addRelation` after loading.
  */
 export function toJSON(world: World): WorldSnapshot {
   return snapshotWorld(world, null)

@@ -60,7 +60,7 @@ disposeWorld(world)
 - Store refOf results across frames. refOf throws EntityNotAliveError for a dead ID. In a live world deref returns null for a different world, reset or dead ID. A ref can resolve again after 256 recycles of its slot by default.
 - createLoop starts stopped. fixed and onUpdate use seconds. Updates precede onRender. Stop the loop before calling disposeWorld to release the world and its observers.
 - adoptSnapshot and attachWorld restore independent copies, even with SharedArrayBuffer. The readOnly option on attachWorld blocks ECS writes but leaves column arrays mutable.
-- Give saved components stable keys. Full restores allocate fresh IDs without remapping IDs inside data. Delta apply() preserves slots within range but does not propagate entity or component removals.
+- Give saved components stable keys. Snapshots omit relations, so save your own endpoint IDs and call addRelation again after loading. Full restores allocate fresh IDs without remapping IDs inside data. Delta apply() preserves slots within range but does not propagate entity or component removals.
 
 ## More
 Find exact signatures and notes beside the code in dist/index.d.ts, dist/loop.d.ts, dist/commands.d.ts, dist/observers.d.ts, dist/serialize.d.ts, dist/worker.d.ts and dist/relations.d.ts. Read README.md for longer explanations.

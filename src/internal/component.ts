@@ -183,8 +183,10 @@ function hasBit(state: WorldState, idx: number, bit: number): boolean {
 /**
  * New and recycled slots start with zeroed SoA fields or AoS factory defaults before initial
  * values are applied. Adding again overwrites only supplied fields without firing onAdd or onSet.
- * Dead IDs, disposed or read-only worlds, unknown components and nullish factory results throw
- * EcsError.
+ * An ID already dead on entry, a disposed or read-only world, an unknown component or a nullish
+ * factory result throws EcsError. If an AoS factory destroys the target and returns a valid object,
+ * the add returns silently without attaching the component or sending onAdd or query notifications.
+ * This also applies to setComponent for a missing component and to adds during flush().
  */
 export function addComponent<C extends ComponentLike>(
   world: World,

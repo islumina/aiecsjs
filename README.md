@@ -71,6 +71,7 @@ const restored = deserializeWorld(bytes); // or fromJSON(toJSON(world))
 - 0.5.x snapshots are rejected with `EcsError` by default; `{ onUnknownVersion: "best-effort" }` loads them by id with a kind check. See [0.5.x -> 0.6.0 snapshots](docs/MIGRATION.md#05x---060-snapshots).
 - `Infinity`, `-Infinity` and `NaN` in SoA fields survive both round-trips; the binary form writes them as the strings `"Infinity"` / `"-Infinity"` / `"NaN"`. In the binary form AoS data is plain JSON, so non-finite numbers inside it become `null`.
 - Restored entities get fresh ids in snapshot order (holes in the slot range close up), so EntityIds stored inside component data are not remapped. Delta `apply()` keeps slot indices.
+- JSON, binary, delta and worker snapshots omit relations. Restored worlds have no edges, and delta `apply()` neither copies nor removes edges. Save your own stable endpoint ids in a component, then look up the new ids and call `addRelation` after loading.
 
 ## Relations
 
@@ -88,6 +89,7 @@ getRelationTargets(world, child, ChildOf); // [parent]
 
 - `createWorld` throws `EcsError` for a non-integer `initialCapacity`, `maxEntities`, `indexBits` or `generationBits`. The reserved `bufferByteOffset` option has no effect.
 - Unknown components, invalid component keys and non-function callbacks (observer handlers, `forEachEntity`, `withCommandBuffer`, `pipe` systems and AoS factories) throw `EcsError` (message `aiecsjs: ...`) before the call changes anything. So do `addComponent`, `setComponent` and `addRelation` on a dead entity. If a command fails during `flush()`, earlier changes stand and the rest of that round is dropped.
+- If an object factory destroys its target and returns a valid object, `addComponent` silently skips the add and sends no `onAdd` or query notifications. This includes adds via `setComponent` or `flush()`.
 - `removeComponent`, `destroyEntity` and `removeRelation` ignore dead entities. `refOf` throws `EntityNotAliveError` for a dead entity.
 - Snapshot validation errors throw `EcsError`. AoS data that `structuredClone` cannot copy throws `DataCloneError`.
 - A world from `attachWorld(buffer, { readOnly: true })` rejects every mutator with `EcsError`: `createEntity`, `destroyEntity`, `addComponent`, `removeComponent`, `setComponent`, `resetWorld`, `addRelation`, `removeRelation` and delta `apply()`.

@@ -8,6 +8,10 @@ All notable changes to aiecsjs are summarized here. Detailed historical review n
 
 - Type declarations now mark only `destroyWorld` as deprecated. It remains an alias of `disposeWorld`.
 
+### Documentation
+
+- Clarified when an object component factory cancels an add and how to rebuild relations after loading a snapshot.
+
 ## [0.7.5] - 2026-12-26
 
 ### Changed
