@@ -116,7 +116,7 @@ describe('worker / SAB', () => {
     expect(() => createEntity(view)).toThrow()
   })
 
-  it('detachWorld ignores a nullish world handle like destroyWorld', () => {
+  it('detachWorld ignores a nullish world handle like disposeWorld', () => {
     expect(() => detachWorld(null as never)).not.toThrow()
     expect(() => detachWorld(undefined as never)).not.toThrow()
   })

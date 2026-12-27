@@ -51,8 +51,8 @@ marker component 用 `defineTag()`；需要物件參照而非 TypedArray storage
 | `aiecsjs/loop` | `createLoop()` 固定步進 loop helper。 |
 | `aiecsjs/commands` | `createCommandBuffer()`、`flush()`、`withCommandBuffer()`，用於延後 structural changes。 |
 | `aiecsjs/observers` | `onAdd`、`onRemove`、`onSet`、`observe`。 |
-| `aiecsjs/serialize` | Binary/JSON world snapshot 與 delta serializer。 |
-| `aiecsjs/worker` | worker snapshot 的 transfer / adopt / attach helpers。 |
+| `aiecsjs/serialize` | Binary/JSON world snapshot，以及實驗性的 delta serializer。 |
+| `aiecsjs/worker` | 實驗性。worker snapshot 的 transfer / adopt / attach helpers。 |
 | `aiecsjs/relations` | `defineRelation`、`ChildOf` 與 relation add/remove/read helpers。 |
 
 ## Snapshot

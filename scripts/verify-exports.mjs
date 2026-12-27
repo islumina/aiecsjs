@@ -53,13 +53,12 @@ for (const { types } of [pkg.exports['.'].import, pkg.exports['.'].require]) {
   const checker = program.getTypeChecker()
   const rootSymbol = checker.getSymbolAtLocation(program.getSourceFile(file))
   const exports = checker.getExportsOfModule(rootSymbol)
-  for (const name of ['destroyWorld', 'disposeWorld']) {
-    const entry = exports.find((symbol) => symbol.name === name)
-    if (!entry) throw new Error(`${types}: missing ${name}`)
-    const symbol = entry.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(entry) : entry
-    const deprecated = [entry, symbol].some((s) => s.getJsDocTags(checker).some((t) => t.name === 'deprecated'))
-    if (deprecated !== (name === 'destroyWorld')) throw new Error(`${types}: wrong @deprecated on ${name}`)
-  }
+  if (exports.some((symbol) => symbol.name === 'destroyWorld')) throw new Error(`${types}: destroyWorld was removed in 1.0`)
+  const entry = exports.find((symbol) => symbol.name === 'disposeWorld')
+  if (!entry) throw new Error(`${types}: missing disposeWorld`)
+  const symbol = entry.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(entry) : entry
+  if ([entry, symbol].some((s) => s.getJsDocTags(checker).some((t) => t.name === 'deprecated')))
+    throw new Error(`${types}: disposeWorld is marked @deprecated`)
 }
 
 console.log(

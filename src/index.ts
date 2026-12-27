@@ -77,10 +77,6 @@ export {
   resetWorld,
 } from './internal/world.js'
 
-// Defined here rather than in world.ts, so the other entry points do not carry it.
-/** @deprecated Since 0.2.0. Use {@link disposeWorld} instead. Scheduled for removal in 1.0. */
-export const destroyWorld = disposeWorld
-
 // --- Utility ---
 /**
  * Tests whether SharedArrayBuffer is defined at module load. This does not test worker transfer or

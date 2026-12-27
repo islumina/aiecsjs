@@ -51,8 +51,8 @@ Use `defineTag()` for marker components and `defineObjectComponent()` when you n
 | `aiecsjs/loop` | `createLoop()` for fixed-step style loops. |
 | `aiecsjs/commands` | `createCommandBuffer()`, `flush()`, `withCommandBuffer()` for deferred structural changes. |
 | `aiecsjs/observers` | `onAdd`, `onRemove`, `onSet`, `observe`. |
-| `aiecsjs/serialize` | Binary/JSON world snapshots and delta serializer. |
-| `aiecsjs/worker` | Transfer/adopt/attach helpers for worker snapshots. |
+| `aiecsjs/serialize` | Binary/JSON world snapshots, and an experimental delta serializer. |
+| `aiecsjs/worker` | Experimental. Transfer/adopt/attach helpers for worker snapshots. |
 | `aiecsjs/relations` | `defineRelation`, `ChildOf`, relation add/remove/read helpers. |
 
 ## Snapshots

@@ -1,4 +1,4 @@
-// aiecsjs/relations — entity-to-entity relations (experimental in 0.1).
+// aiecsjs/relations — entity-to-entity relations.
 
 import { isAliveInternal, packEid, registerRelationsCleanup } from './internal/entity.js'
 import { EcsError } from './internal/errors.js'

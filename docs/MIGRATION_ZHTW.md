@@ -255,6 +255,15 @@ tick(world, 1/60)
 
 ## 升級 aiecsjs
 
+### 0.8.0 -> 1.0.0
+
+**已移除 `destroyWorld`。** 請改用 `disposeWorld`，參數與行為完全相同。它從 0.2.0 起就存在，因此可以在升級前先改名：
+
+```ts
+import { disposeWorld } from "aiecsjs"
+disposeWorld(world)
+```
+
 ### 0.6.0 -> 0.7.0
 
 1. **`EntityRef.epoch` 現為必填欄位。** `resetWorld` 會遞增 world 的 epoch，確保 reset 前取得的 ref 不會解析到重用相同封裝 `EntityId` 與世代 0 的新實體。使用 `refOf`、`deref` 與 `aliveRef` 的程式碼不需修改；只有手動建立 `EntityRef` 物件字面值（例如單元測試）的程式碼需要補上 `readonly epoch: number`（全新 world 起始為 `0`）。
