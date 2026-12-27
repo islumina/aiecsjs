@@ -2,7 +2,9 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-27
+
+The first stable release. `destroyWorld` is gone; everything else works as in 0.8.0.
 
 ### Removed
 

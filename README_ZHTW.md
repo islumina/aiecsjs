@@ -2,7 +2,7 @@
 
 TypeScript-first archetype ECS，提供 TypedArray SoA component、command buffer、relations、serialization，以及 SAB-ready snapshot transport。
 
-> **狀態：0.8.0 - 穩定 1.0 軌道核心。** Root ECS API 穩定；worker transport 仍取決於執行環境。0.8.0 調整了 `resetWorld` 之後未完成動作的行為，請見 [CHANGELOG](CHANGELOG.md)。
+> **狀態：1.0.0 - 穩定核心。** Root ECS API 穩定；`aiecsjs/worker` 與 `createDeltaSerializer` 為實驗性。1.0.0 移除 `destroyWorld`，請見[移轉指引](docs/MIGRATION_ZHTW.md)。
 
 ## 安裝
 
