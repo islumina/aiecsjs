@@ -2,6 +2,18 @@
 
 All notable changes to aiecsjs are summarized here. Detailed historical review notes live in Git history; this file keeps current release context compact.
 
+## [1.0.0] - 2026-12-27
+
+The first stable release. `destroyWorld` is gone; everything else works as in 0.8.0.
+
+### Removed
+
+- **Breaking:** `destroyWorld`, deprecated since 0.2.0. Use `disposeWorld`, which is the same function. See the [migration guide](docs/MIGRATION.md#080---100).
+
+### Documentation
+
+- STABILITY.md states what 1.0 covers. `aiecsjs/worker` and `createDeltaSerializer` stay experimental and are outside the promise.
+
 ## [0.8.0] - 2026-12-26
 
 `resetWorld` reuses entity IDs. Work left over from before a reset no longer reaches the new entities.

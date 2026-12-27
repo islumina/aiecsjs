@@ -10,8 +10,8 @@ No entry point needs an optional peer.
 - `aiecsjs/loop` exports createLoop.
 - `aiecsjs/commands` exports createCommandBuffer, flush and withCommandBuffer.
 - `aiecsjs/observers` exports onAdd, onRemove, onSet and observe.
-- `aiecsjs/serialize` exports toJSON, fromJSON, serializeWorld, deserializeWorld and createDeltaSerializer.
-- `aiecsjs/worker` exports transferableSnapshot, adoptSnapshot, attachWorld and detachWorld.
+- `aiecsjs/serialize` exports toJSON, fromJSON, serializeWorld, deserializeWorld and createDeltaSerializer (experimental).
+- `aiecsjs/worker` exports transferableSnapshot, adoptSnapshot, attachWorld and detachWorld. This entry is experimental.
 - `aiecsjs/relations` exports defineRelation, ChildOf, addRelation, removeRelation, getRelationTargets and getRelationData.
 - `aiecsjs/package.json` provides package metadata.
 

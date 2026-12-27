@@ -9,7 +9,7 @@ import {
   defineTag,
   deref,
   destroyEntity,
-  destroyWorld,
+  disposeWorld,
   EcsError,
   enterQuery,
   exitQuery,
@@ -186,7 +186,7 @@ describe('component observers', () => {
     setComponent(w, second, Position, { x: 3, y: 4 })
     destroyEntity(w, second)
     expect(seen).toEqual(['set', 'remove'])
-    destroyWorld(w)
+    disposeWorld(w)
   })
 
   it("query 'set' observer fires for a component listed only in any", () => {
@@ -211,7 +211,7 @@ describe('component observers', () => {
     expect(seen.length).toBe(1)
   })
 
-  it("destroyWorld inside a handler removes only that world's abort listeners", () => {
+  it("disposeWorld inside a handler removes only that world's abort listeners", () => {
     const world = createWorld()
     const other = createWorld()
     const controller = new AbortController()
@@ -219,7 +219,7 @@ describe('component observers', () => {
     const detach = vi.spyOn(controller.signal, 'removeEventListener')
     const seen: string[] = []
     const off = onAdd(other, Player, () => seen.push('other'), options)
-    onAdd(world, Player, () => destroyWorld(world), options)
+    onAdd(world, Player, () => disposeWorld(world), options)
     onAdd(world, Player, () => seen.push('disposed'), options)
     onRemove(world, Player, () => {}, options)
     onSet(world, Player, () => {}, options)
@@ -246,7 +246,7 @@ describe('component observers', () => {
     onAdd(world, Player, () => {}, { signal: broken })
     onAdd(world, Player, () => {}, { signal: healthy })
 
-    expect(() => destroyWorld(world)).not.toThrow()
+    expect(() => disposeWorld(world)).not.toThrow()
     expect(detach).toHaveBeenCalledTimes(1)
     expect(() => createEntity(world)).toThrow(EcsError)
   })

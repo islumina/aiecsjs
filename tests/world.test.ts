@@ -7,7 +7,6 @@ import {
   defineComponent,
   defineTag,
   destroyEntity,
-  destroyWorld,
   disposeWorld,
   EcsError,
   getWorldCapacity,
@@ -49,15 +48,7 @@ describe('world', () => {
     expect(getWorldSize(w)).toBe(3)
   })
 
-  it('destroyWorld removes the world', () => {
-    const w = createWorld()
-    destroyWorld(w)
-    expect(isWorld(w)).toBe(false)
-    expect(() => createEntity(w)).toThrow()
-  })
-
-  it('disposeWorld is an alias for destroyWorld', () => {
-    expect(disposeWorld).toBe(destroyWorld)
+  it('disposeWorld removes the world', () => {
     const w = createWorld()
     disposeWorld(w)
     expect(isWorld(w)).toBe(false)
@@ -77,7 +68,7 @@ describe('world', () => {
 
   // C5: resetWorld restarts nextFreshIndex=1 and zeroes generations, so the next
   // createEntity calls reclaim the SAME raw slots (1, 2, ...) the old entities
-  // held — and relationStorage is keyed by raw slot index. destroyWorld clears
+  // held — and relationStorage is keyed by raw slot index. disposeWorld clears
   // relationStorage; resetWorld must do the same, or stale relation edges (and
   // their data) leak onto the recycled slots.
   it('C5: resetWorld clears relation edges (exclusive) so recycled slots inherit none', () => {

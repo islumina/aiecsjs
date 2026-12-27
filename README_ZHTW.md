@@ -2,7 +2,7 @@
 
 TypeScript-first archetype ECS，提供 TypedArray SoA component、command buffer、relations、serialization，以及 SAB-ready snapshot transport。
 
-> **狀態：0.8.0 - 穩定 1.0 軌道核心。** Root ECS API 穩定；worker transport 仍取決於執行環境。0.8.0 調整了 `resetWorld` 之後未完成動作的行為，請見 [CHANGELOG](CHANGELOG.md)。
+> **狀態：1.0.0 - 穩定核心。** Root ECS API 穩定；`aiecsjs/worker` 與 `createDeltaSerializer` 為實驗性。1.0.0 移除 `destroyWorld`，請見[移轉指引](docs/MIGRATION_ZHTW.md)。
 
 ## 安裝
 
@@ -51,8 +51,8 @@ marker component 用 `defineTag()`；需要物件參照而非 TypedArray storage
 | `aiecsjs/loop` | `createLoop()` 固定步進 loop helper。 |
 | `aiecsjs/commands` | `createCommandBuffer()`、`flush()`、`withCommandBuffer()`，用於延後 structural changes。 |
 | `aiecsjs/observers` | `onAdd`、`onRemove`、`onSet`、`observe`。 |
-| `aiecsjs/serialize` | Binary/JSON world snapshot 與 delta serializer。 |
-| `aiecsjs/worker` | worker snapshot 的 transfer / adopt / attach helpers。 |
+| `aiecsjs/serialize` | Binary/JSON world snapshot，以及實驗性的 delta serializer。 |
+| `aiecsjs/worker` | 實驗性。worker snapshot 的 transfer / adopt / attach helpers。 |
 | `aiecsjs/relations` | `defineRelation`、`ChildOf` 與 relation add/remove/read helpers。 |
 
 ## Snapshot

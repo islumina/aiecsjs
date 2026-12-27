@@ -2,7 +2,7 @@
 
 TypeScript-first archetype ECS with TypedArray SoA components, command buffers, relations, serialization, and SAB-ready snapshot transport.
 
-> **Status: 0.8.0 - stable 1.0-track core.** Root ECS APIs are stable; worker transport remains adapter-shaped and environment-dependent. 0.8.0 changes what happens to pending work after `resetWorld`: see the [CHANGELOG](CHANGELOG.md).
+> **Status: 1.0.0 - stable core.** Root ECS APIs are stable; `aiecsjs/worker` and `createDeltaSerializer` are experimental. 1.0.0 removes `destroyWorld`: see the [migration guide](docs/MIGRATION.md).
 
 ## Install
 
@@ -51,8 +51,8 @@ Use `defineTag()` for marker components and `defineObjectComponent()` when you n
 | `aiecsjs/loop` | `createLoop()` for fixed-step style loops. |
 | `aiecsjs/commands` | `createCommandBuffer()`, `flush()`, `withCommandBuffer()` for deferred structural changes. |
 | `aiecsjs/observers` | `onAdd`, `onRemove`, `onSet`, `observe`. |
-| `aiecsjs/serialize` | Binary/JSON world snapshots and delta serializer. |
-| `aiecsjs/worker` | Transfer/adopt/attach helpers for worker snapshots. |
+| `aiecsjs/serialize` | Binary/JSON world snapshots, and an experimental delta serializer. |
+| `aiecsjs/worker` | Experimental. Transfer/adopt/attach helpers for worker snapshots. |
 | `aiecsjs/relations` | `defineRelation`, `ChildOf`, relation add/remove/read helpers. |
 
 ## Snapshots

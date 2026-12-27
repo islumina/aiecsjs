@@ -364,11 +364,11 @@ describe('worker.ts: error paths', () => {
   })
 
   it('detachWorld on an unregistered world does not throw (false branch of isWorldRegistered)', async () => {
-    const { destroyWorld } = await import('../src/index.js')
+    const { disposeWorld } = await import('../src/index.js')
     const w = createWorld()
     const w2 = createWorld()
     // Destroy w directly — it's now unregistered
-    destroyWorld(w)
+    disposeWorld(w)
     // detachWorld on the already-destroyed world — hits the false branch of isWorldRegistered
     expect(() => detachWorld(w as any)).not.toThrow()
     // detachWorld on a live world

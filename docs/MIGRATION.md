@@ -255,6 +255,15 @@ tick(world, 1/60)
 
 ## Upgrading aiecsjs
 
+### 0.8.0 -> 1.0.0
+
+**`destroyWorld` is removed.** Use `disposeWorld`, which takes the same argument and does the same work. It has been available since 0.2.0, so you can rename the calls before upgrading:
+
+```ts
+import { disposeWorld } from "aiecsjs"
+disposeWorld(world)
+```
+
 ### 0.6.0 -> 0.7.0
 
 1. **`EntityRef.epoch` is now required.** `resetWorld` increments the world's epoch so refs taken before a reset cannot resolve to replacement entities that reuse the same packed `EntityId` and generation 0. Callers using `refOf`, `deref` and `aliveRef` require no changes. Only code that constructs `EntityRef` literals by hand (for example in unit tests) must include `readonly epoch: number` (starting at `0` for a fresh world).
